@@ -238,10 +238,10 @@ function initMaterials(){
     const variation=materialHash(colMod,rowMod,seed)-.5;
     const vein=tileNoiseOctaves(u,v,8,2,seed+1)-.5;
     const joint=Math.min(localX,1.2-localX,localY,.6-localY);
-    let shade=variation*24+vein*12;
+    let shade=variation*12+vein*8;
     let height=.5+vein*.08;
     let roughness=roughBase+Math.max(0,vein+.5-.58)*.45;
-    if(joint<.012){ shade-=55; height-=.25; roughness=.7; }
+    if(joint<.006){ shade-=55; height-=.25; roughness=.7; }
     out.r=base[0]+shade;
     out.g=base[1]+shade;
     out.b=base[2]+shade;

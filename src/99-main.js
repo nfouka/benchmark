@@ -10,6 +10,8 @@ mainCamera.lookAt(0,0,0);
 Game.scene=mainScene;
 Game.camera=mainCamera;
 Game.renderer=mainRenderer;
+for(const level of Game.levels)mainScene.add(level);
+mainScene.add(Game.world);
 initMaterials();
 const mainEnvironment=makeEnvMap(mainRenderer);
 mainScene.environment=mainEnvironment;
