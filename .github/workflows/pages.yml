@@ -1,0 +1,44 @@
+# À chaque envoi sur main : compile le projet et publie la page sur GitHub Pages.
+name: Compiler et publier
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: Compiler
+        run: |
+          if [ -f package-lock.json ]; then npm ci; elif [ -f package.json ]; then npm install; fi
+          if [ -f package.json ]; then npm run build; fi
+      - name: Préparer la page
+        run: |
+          mkdir _site
+          if [ -f station-metro.html ]; then
+            cp station-metro.html _site/index.html
+          else
+            echo '<!doctype html><meta charset="utf-8"><title>Station de métro 3D</title><p>Première version en préparation.' > _site/index.html
+          fi
+      - uses: actions/upload-pages-artifact@v5
+      - id: pages
+        uses: actions/deploy-pages@v5

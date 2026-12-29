@@ -1,0 +1,5 @@
+node_modules/
+.env
+*.log
+# Compilée par GitHub à chaque envoi
+station-metro.html
