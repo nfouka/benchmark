@@ -20,7 +20,7 @@ try{
   await page.waitForFunction(()=>window.STATION&&window.STATION.player&&window.STATION.fixedStairs&&document.getElementById('loading').classList.contains('is-hidden'),{timeout:20000});
   const results=await page.evaluate(()=>{
     const S=window.STATION;
-    const output={rails:[],corridors:[],passerelle:null,shops:[]};
+    const output={rails:[],corridors:[],passerelle:null,shops:[],gates:[],partitions:[]};
     const assert=(condition,message)=>{
       if(!condition)throw new Error(message);
     };
@@ -167,6 +167,76 @@ try{
       assert(exited,`${shop.id}: sortie bloquée`);
       output.shops.push({id:shop.id,entered:true,exited:true,final:S.player.pos.toArray()});
     }
+    const gates=S.gates||[];
+    assert(gates.length===8,'portillons: huit passages attendus');
+    const crossGate=(gate,fromLeft)=>{
+      const p=S.player;
+      const startX=fromLeft?20.5:23.5;
+      const yaw=fromLeft?Math.PI/2:-Math.PI/2;
+      const ground=S.collision.groundHeightAt(startX,gate.center,S.LEVEL_Y[1]+.3,p.radius);
+      assert(ground!==null,`portillon ${gate.index}: aucun sol de départ`);
+      place(startX,ground,gate.center,1,yaw);
+      assert(!overlap(),`portillon ${gate.index}: position initiale incrustée`);
+      S.step(.05,8);
+      assert(gate.open>.99,`portillon ${gate.index}: ouverture automatique`);
+      S.input.down.add('KeyW');
+      S.input.down.add('ShiftLeft');
+      let crossed=false;
+      let teleported=false;
+      for(let i=0;i<35;i++){
+        const before=p.pos.clone();
+        S.step(.05,1);
+        if(before.distanceTo(p.pos)>2)teleported=true;
+        if(fromLeft?p.pos.x>22.8:p.pos.x<21.2){crossed=true;break;}
+      }
+      clear();
+      assert(crossed,`portillon ${gate.index}: traversée bloquée`);
+      assert(!teleported,`portillon ${gate.index}: téléportation de sécurité`);
+      assert(!overlap(),`portillon ${gate.index}: position finale incrustée`);
+      output.gates.push({index:gate.index,direction:fromLeft?'est':'ouest',final:p.pos.toArray(),open:gate.open});
+    };
+    for(const gate of gates){
+      crossGate(gate,true);
+      crossGate(gate,false);
+    }
+    const blockPartition=(startX,yaw)=>{
+      const p=S.player;
+      const z=-10;
+      const ground=S.collision.groundHeightAt(startX,z,S.LEVEL_Y[1]+.3,p.radius);
+      assert(ground!==null,'cloison: aucun sol de départ');
+      place(startX,ground,z,1,yaw);
+      assert(!overlap(),'cloison: position initiale incrustée');
+      S.input.down.add('KeyW');
+      S.input.down.add('ShiftLeft');
+      let teleported=false;
+      for(let i=0;i<30;i++){
+        const before=p.pos.clone();
+        S.step(.05,1);
+        if(before.distanceTo(p.pos)>2)teleported=true;
+      }
+      clear();
+      assert(!teleported,'cloison: téléportation de sécurité');
+      assert(yaw>0?p.pos.x<22:p.pos.x>22,'cloison: traversée autorisée');
+      output.partitions.push({direction:yaw>0?'est':'ouest',final:p.pos.toArray()});
+    };
+    blockPartition(20.5,Math.PI/2);
+    blockPartition(23.5,-Math.PI/2);
+    const insideGate=gates[0];
+    place(22,S.LEVEL_Y[1],insideGate.center,1,0);
+    S.step(.05,1);
+    assert(insideGate.leaves.every((leaf)=>leaf.solid.enabled===false),'portillon: solide actif dans le passage');
+    assert(!overlap(),'portillon: joueur incrusté dans le passage');
+    const farGround=S.collision.groundHeightAt(28,0,S.LEVEL_Y[1]+.3,S.player.radius);
+    assert(farGround!==null,'portillon: aucun sol pour le test forcé');
+    place(28,farGround,0,1,0);
+    S.gatesForceOpen(true);
+    S.step(.05,8);
+    assert(gates.every((gate)=>gate.open>.99),'portillon: ouverture forcée');
+    S.gatesForceOpen(false);
+    S.step(.05,20);
+    assert(gates.every((gate)=>gate.open<.01),'portillon: fermeture automatique');
+    assert(gates.every((gate)=>gate.leaves.every((leaf)=>leaf.solid.enabled)),'portillon: solide inactif fermé');
+    output.forceOpen={opened:true,closed:true};
     return output;
   });
   if(errors.length)throw new Error(errors.join('\n'));

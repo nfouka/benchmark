@@ -352,7 +352,7 @@ function initMaterials(){
   const plastic=makeSurfaceTextures(128,.5,matteSample([12,14,15],161),{});
   MAT.plastic=new THREE.MeshStandardMaterial({map:plastic.map,roughness:.85,metalness:0});
 
-  MAT.glass=new THREE.MeshPhysicalMaterial({color:0xb9d8c8,transparent:true,opacity:.16,roughness:.05,metalness:0,depthWrite:false,envMapIntensity:2.4,side:THREE.DoubleSide});
+  MAT.glass=new THREE.MeshPhysicalMaterial({color:0xe8e8e8,transparent:true,opacity:.07,roughness:.05,metalness:0,depthWrite:false,envMapIntensity:2.4,side:THREE.DoubleSide});
   MAT.glassDark=new THREE.MeshPhysicalMaterial({color:0x26332f,transparent:true,opacity:.5,roughness:.08,metalness:0,depthWrite:false,envMapIntensity:1.8,side:THREE.DoubleSide});
 
   const tactile=makeSurfaceTextures(256,.4,(u,v,x,y,out)=>{

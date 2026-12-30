@@ -85,10 +85,6 @@ function structureMezzanine(){
       builder.cyl('concrete',x,-5.85,z,.45,5.25,{solid:true,segments:24,tag:'mezz-poteau'});
     }
   }
-  for(const z of [-12,-6,0,6,12]){
-    structureBox(builder,'steelDark',21.7,-7,z-.55,22.3,-5.8,z+.55,'mezz-portillon');
-    structureBox(builder,'glass',21.75,-5.8,z-.55,22.25,-4.9,z+.55,'mezz-portillon-verre',{solid:false});
-  }
 }
 
 function structureDoorLine(builder,axis,fixed,start,end,baseY,line,tag){

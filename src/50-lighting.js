@@ -241,7 +241,7 @@ function lightingApplyGlobal(){
   const curve=lightingBrightnessCurve();
   if(ceilingWood)ceilingWood.color.setScalar(.08+.92*curve*lightingLevelGain);
   if(lightingHemisphere)lightingHemisphere.intensity=1.0*curve*lightingLevelGain;
-  if(lightingEmergencyHemisphere)lightingEmergencyHemisphere.intensity=.12*lightingEmergencyFactor();
+  if(lightingEmergencyHemisphere)lightingEmergencyHemisphere.intensity=.125*lightingEmergencyFactor();
   if(!Game.scene)return;
   const environmentGain=lightingFocusLevel(lightingFocus())===0 ? 1-.6*smoothstep(.25,.8,Game.brightness) : 1;
   Game.scene.environmentIntensity=Game.brightness<=0?0:Math.max(.02,1.0*curve*lightingLevelGain*environmentGain);

@@ -47,6 +47,7 @@ buildStairsAndRails();
 buildCeilings();
 buildStreet();
 buildShops();
+buildGates();
 finishBuilders();
 buildLighting(mainScene,mainRenderer);
 buildRender(mainScene,mainRenderer);
