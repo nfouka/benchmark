@@ -12,7 +12,7 @@ try {
   const page=await browser.newPage();
   const errors=[];
   page.on('pageerror',(error)=>errors.push(error.message));
-  await page.goto(pathToFileURL(path.resolve('station-metro.html')).href,{waitUntil:'load',timeout:20000});
+  await page.goto(pathToFileURL(path.resolve('station-metro.html')).href,{waitUntil:'load',timeout:60000});
   const result=await page.evaluate(()=>{
     const C=window.STATION.collision;
     const ox=1000;

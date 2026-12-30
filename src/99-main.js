@@ -50,8 +50,11 @@ buildShops();
 buildGates();
 buildMezzSigns();
 buildMezzFurniture();
-buildPlatformDoors();
-finishBuilders();
+  buildPlatformDoors();
+  buildPlatformFurniture();
+  buildPlatformPosters();
+  buildInfoScreens();
+  finishBuilders();
 buildLighting(mainScene,mainRenderer);
 buildRender(mainScene,mainRenderer);
 function mainApplyView(){

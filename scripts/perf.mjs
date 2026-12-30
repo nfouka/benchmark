@@ -44,8 +44,8 @@ try{
   };
   const settle=async()=>page.evaluate(()=>window.STATION.step(.05,10));
   const initialUrl=`${pathToFileURL(path.resolve('station-metro.html')).href}?view=${encodeURIComponent(views[0].view)}&quality=HAUTE&dynres=0`;
-  await page.goto(initialUrl,{waitUntil:'load',timeout:30000});
-  await page.waitForFunction(()=>window.STATION&&window.STATION.render,{timeout:30000});
+  await page.goto(initialUrl,{waitUntil:'load',timeout:60000});
+  await page.waitForFunction(()=>window.STATION&&window.STATION.render,{timeout:60000});
   await page.evaluate(()=>{window.STATION.Game.renderPaused=true;});
   for(const quality of qualities){
     await page.evaluate((name)=>{

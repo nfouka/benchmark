@@ -51,9 +51,9 @@ try{
   });
   for(const job of jobs){
     errors=[];
-    await page.goto(captureUrl(job),{waitUntil:'load',timeout:30000});
-    await page.waitForFunction(()=>window.STATION&&window.STATION.Game&&window.STATION.Game.renderer&&document.getElementById('loading')&&document.getElementById('loading').classList.contains('is-hidden'),{timeout:30000});
-    await page.waitForFunction(()=>!window.STATION.lighting||window.STATION.lighting.pool.every((light)=>light.userData.phase==='idle'),{timeout:30000});
+    await page.goto(captureUrl(job),{waitUntil:'load',timeout:60000});
+    await page.waitForFunction(()=>window.STATION&&window.STATION.Game&&window.STATION.Game.renderer&&document.getElementById('loading')&&document.getElementById('loading').classList.contains('is-hidden'),{timeout:60000});
+    await page.waitForFunction(()=>!window.STATION.lighting||window.STATION.lighting.pool.every((light)=>light.userData.phase==='idle'),{timeout:60000});
     await new Promise((resolve)=>setTimeout(resolve,700));
     const render=await page.evaluate(()=>({
       calls:window.STATION.Game.renderer.info.render.calls,

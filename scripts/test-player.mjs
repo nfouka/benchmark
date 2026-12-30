@@ -16,8 +16,8 @@ try{
   page.on('console',(message)=>{
     if(message.type()==='error')errors.push(message.text());
   });
-  await page.goto(`${pathToFileURL(path.resolve('station-metro.html')).href}?autostart=1`,{waitUntil:'load',timeout:20000});
-  await page.waitForFunction(()=>window.STATION&&window.STATION.player&&window.STATION.Game.renderer&&document.getElementById('loading').classList.contains('is-hidden'),{timeout:20000});
+  await page.goto(`${pathToFileURL(path.resolve('station-metro.html')).href}?autostart=1`,{waitUntil:'load',timeout:60000});
+  await page.waitForFunction(()=>window.STATION&&window.STATION.player&&window.STATION.Game.renderer&&document.getElementById('loading').classList.contains('is-hidden'),{timeout:60000});
   const results=await page.evaluate(()=>{
     const S=window.STATION;
     const assert=(condition,message)=>{

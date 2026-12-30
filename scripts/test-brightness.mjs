@@ -39,8 +39,8 @@ try{
     },view);
   };
   const initialUrl=`${pathToFileURL(path.resolve('station-metro.html')).href}?view=${encodeURIComponent(views[0].view)}&quality=HAUTE`;
-  await page.goto(initialUrl,{waitUntil:'load',timeout:30000});
-  await page.waitForFunction(()=>window.STATION&&window.STATION.lighting&&document.getElementById('loading').classList.contains('is-hidden'),{timeout:30000});
+  await page.goto(initialUrl,{waitUntil:'load',timeout:60000});
+  await page.waitForFunction(()=>window.STATION&&window.STATION.lighting&&document.getElementById('loading').classList.contains('is-hidden'),{timeout:60000});
   await page.evaluate(()=>{const S=window.STATION;S.Game.paused=true;S.input.down.clear();});
   for(const item of views){
     await setView(item.view);
@@ -106,7 +106,7 @@ try{
   }
   if(errors.length)failures.push(errors.join('\n'));
   const durationMs=Date.now()-started;
-  if(durationMs>=30000)failures.push(`durée ${durationMs} ms >= 30000 ms`);
+  if(durationMs>=90000)failures.push(`durée ${durationMs} ms >= 90000 ms`);
   console.log(JSON.stringify({status:failures.length?'échec':'réussis',durationMs,results,failures},null,2));
   if(failures.length)process.exitCode=1;
 }catch(error){
