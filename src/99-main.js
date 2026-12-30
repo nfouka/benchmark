@@ -18,20 +18,7 @@ buildEscalators();
 buildEscalatorVisuals();
 buildStairsAndRails();
 finishBuilders();
-const mainEnvironment=makeEnvMap(mainRenderer);
-mainScene.environment=mainEnvironment;
-mainScene.add(new THREE.HemisphereLight(0xddeeff,0x202028,1.4));
-const mainLights=[
-  [0,3,0,0xffe4c4,70,38],
-  [0,-4,0,0xddeeff,55,32],
-  [0,-11,0,0xffd2a1,65,34],
-  [0,-19,0,0xddeeff,55,34]
-];
-for(const [x,y,z,color,intensity,distance] of mainLights){
-  const light=new THREE.PointLight(color,intensity,distance,2);
-  light.position.set(x,y,z);
-  mainScene.add(light);
-}
+buildLighting(mainScene,mainRenderer);
 function mainApplyView(){
   const params=new URLSearchParams(window.location.search);
   const view=params.get('view');

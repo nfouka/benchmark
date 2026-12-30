@@ -13,7 +13,7 @@ function structureBox(builder,mat,x0,y0,z0,x1,y1,z1,tag,opts={}){
 }
 
 function structureFloor(builder,mat,x0,x1,z0,z1,yTop,yBottom,holes=[],tag,opts={}){
-  return builder.floor(mat,x0,x1,z0,z1,yTop,yBottom,holes,{solid:true,matBottom:'concreteDark',matSide:'concreteDark',tag,...opts});
+  return builder.floor(mat,x0,x1,z0,z1,yTop,yBottom,holes,{solid:true,matBottom:'concrete',matSide:'concreteDark',tag,...opts});
 }
 
 function structureWallBox(builder,axis,fixed0,fixed1,along0,along1,y0,y1,tag,mat='concrete',opts={}){
