@@ -20,6 +20,8 @@ const player={
   eyeY:1.62,
   eyeHeight:1.62,
   bobEnabled:playerParams.get('bob')!=='0',
+  mouseSensitivity:1,
+  invertY:false,
   bobPhase:0,
   bob:0,
   tilt:0,
@@ -39,14 +41,6 @@ const player={
 const input={down:new Set(),fire:false,aim:false};
 const playerFootstepCallbacks=new Set();
 
-const playerMenu=document.createElement('div');
-playerMenu.textContent='Station en pause — cliquez sur la scène pour reprendre';
-Object.assign(playerMenu.style,{
-  position:'fixed',left:'50%',top:'50%',transform:'translate(-50%,-50%)',
-  color:'#e8edf2',font:'14px "Segoe UI", Arial, sans-serif',padding:'12px 18px',
-  background:'rgba(5,7,10,.72)',border:'1px solid #34404a',borderRadius:'4px',display:'none'
-});
-playerUI.appendChild(playerMenu);
 const playerFade=document.createElement('div');
 Object.assign(playerFade.style,{position:'fixed',inset:'0',background:'#000',opacity:'0',pointerEvents:'none'});
 playerUI.appendChild(playerFade);
@@ -55,9 +49,9 @@ function playerSetPaused(value){
   const next=!!value;
   if(Game.paused!==next){
     Game.paused=next;
+    if(next)playerClearInput();
     window.dispatchEvent(new CustomEvent(next?'station:pause':'station:resume'));
   }
-  playerMenu.style.display=next&&!player.freeView?'block':'none';
 }
 
 function playerClearInput(){
@@ -68,11 +62,11 @@ function playerClearInput(){
 
 function playerRequestLock(){
   if(player.freeView||!player.enabled)return;
-  try{
-    const request=playerCanvas.requestPointerLock();
-    if(request&&typeof request.catch==='function')request.catch(()=>{});
-  }catch{}
-  playerSetPaused(false);
+  let request;
+  try{request=playerCanvas.requestPointerLock();}
+  catch{playerSetPaused(true);return;}
+  if(request&&typeof request.then==='function')request.then(()=>playerSetPaused(false)).catch(()=>playerSetPaused(true));
+  else playerSetPaused(false);
 }
 
 playerCanvas.addEventListener('click',playerRequestLock);
@@ -93,15 +87,18 @@ document.addEventListener('pointerlockchange',()=>{
     playerSetPaused(true);
   }
 });
+document.addEventListener('pointerlockerror',()=>playerSetPaused(true));
 document.addEventListener('mousemove',(event)=>{
   if(document.pointerLockElement!==playerCanvas||player.freeView)return;
   if(Math.abs(event.movementX)>250||Math.abs(event.movementY)>250)return;
-  player.yaw+=event.movementX*.002;
+  const sensitivity=clamp(Number(player.mouseSensitivity)||1,.1,3);
+  player.yaw+=event.movementX*.002*sensitivity;
   player.yaw=Math.atan2(Math.sin(player.yaw),Math.cos(player.yaw));
-  player.pitch=clamp(player.pitch-event.movementY*.002,-1.45,1.45);
+  const vertical=event.movementY*.002*sensitivity*(player.invertY?-1:1);
+  player.pitch=clamp(player.pitch-vertical,-1.45,1.45);
 });
 
-const playerControlCodes=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space']);
+const playerControlCodes=new Set(['KeyW','KeyZ','KeyA','KeyQ','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space']);
 window.addEventListener('keydown',(event)=>{
   if(event.code==='Escape'){
     try{
@@ -110,6 +107,7 @@ window.addEventListener('keydown',(event)=>{
     playerSetPaused(true);
     return;
   }
+  if(Game.paused||player.freeView)return;
   if(playerControlCodes.has(event.code))event.preventDefault();
   input.down.add(event.code);
   if(event.code==='Space'&&!event.repeat)player.jumpBuffer=.12;
@@ -270,12 +268,11 @@ function returnToSafe(){
 function playerUpdate(dt,force=false){
   dt=clamp(dt,0,.05);
   playerFade.style.opacity=String(player.fade*.65);
-  playerMenu.style.display=Game.paused&&!player.freeView?'block':'none';
   if(!player.enabled||player.freeView)return;
   if(Game.paused&&!force)return;
 
-  const forward=(input.down.has('KeyW')||input.down.has('ArrowUp')?1:0)-(input.down.has('KeyS')||input.down.has('ArrowDown')?1:0);
-  const strafe=(input.down.has('KeyD')||input.down.has('ArrowRight')?1:0)-(input.down.has('KeyA')||input.down.has('ArrowLeft')?1:0);
+  const forward=(input.down.has('KeyW')||input.down.has('KeyZ')||input.down.has('ArrowUp')?1:0)-(input.down.has('KeyS')||input.down.has('ArrowDown')?1:0);
+  const strafe=(input.down.has('KeyD')||input.down.has('ArrowRight')?1:0)-(input.down.has('KeyA')||input.down.has('KeyQ')||input.down.has('ArrowLeft')?1:0);
   let wishX=forward*Math.sin(player.yaw)+strafe*Math.cos(player.yaw);
   let wishZ=-forward*Math.cos(player.yaw)+strafe*Math.sin(player.yaw);
   const wishLength=Math.hypot(wishX,wishZ);
@@ -375,3 +372,5 @@ window.STATION.teleportTo=teleportTo;
 window.STATION.input=input;
 window.STATION.step=step;
 window.STATION.onFootstep=onFootstep;
+window.STATION.setPaused=playerSetPaused;
+window.STATION.requestPointerLock=playerRequestLock;

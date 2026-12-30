@@ -5,7 +5,7 @@ function mainSelectQuality(){
   const params=new URLSearchParams(window.location.search);
   const requested=String(params.get('quality')||'').toUpperCase();
   let stored='';
-  try{stored=String(localStorage.getItem('verriere.quality')||'').toUpperCase();}catch{}
+  try{stored=String(localStorage.getItem('verrière.quality')||localStorage.getItem('verriere.quality')||'').toUpperCase();}catch{}
   let gpuName='inconnu';
   try{
     const gl=mainRenderer.getContext();
@@ -24,7 +24,10 @@ function mainSelectQuality(){
   }
   Game.quality=quality;
   Game.autoQuality=autoQuality;
-  try{localStorage.setItem('verriere.quality',quality);}catch{}
+  try{
+    localStorage.setItem('verrière.quality',quality);
+    localStorage.setItem('verriere.quality',quality);
+  }catch{}
 }
 mainSelectQuality();
 mainRenderer.setPixelRatio(renderEffectivePixelRatio(QUALITY_PRESETS[Game.quality].pixelRatio,QUALITY_PRESETS[Game.quality]));
