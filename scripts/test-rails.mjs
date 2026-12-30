@@ -1,0 +1,148 @@
+import puppeteer from 'puppeteer-core';
+import { pathToFileURL } from 'node:url';
+import path from 'node:path';
+
+const started=Date.now();
+let browser;
+try{
+  browser=await puppeteer.launch({
+    executablePath:'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    headless:true,
+    args:['--no-sandbox']
+  });
+  const page=await browser.newPage();
+  const errors=[];
+  page.on('pageerror',(error)=>errors.push(error.message));
+  page.on('console',(message)=>{
+    if(message.type()==='error')errors.push(message.text());
+  });
+  await page.goto(`${pathToFileURL(path.resolve('station-metro.html')).href}?autostart=1`,{waitUntil:'load',timeout:20000});
+  await page.waitForFunction(()=>window.STATION&&window.STATION.player&&window.STATION.fixedStairs&&document.getElementById('loading').classList.contains('is-hidden'),{timeout:20000});
+  const results=await page.evaluate(()=>{
+    const S=window.STATION;
+    const output={rails:[],corridors:[],passerelle:null};
+    const assert=(condition,message)=>{
+      if(!condition)throw new Error(message);
+    };
+    const clear=()=>{
+      S.input.down.clear();
+      S.input.fire=false;
+      S.input.aim=false;
+    };
+    const place=(x,y,z,level,yaw)=>{
+      const p=S.player;
+      clear();
+      p.pos.set(x,y,z);
+      p.vel.set(0,0,0);
+      p.carry.set(0,0,0);
+      p.yaw=yaw;
+      p.lastYaw=yaw;
+      p.pitch=0;
+      p.level=level;
+      p.onGround=true;
+      p.ramp=null;
+      p.safePos.copy(p.pos);
+      p.safeTimer=0;
+      p.stuckTimer=0;
+      p.trackTimer=0;
+      p.jumpBuffer=0;
+      p.coyote=0;
+      p.spaceHeld=false;
+      S.Game.paused=false;
+    };
+    const overlap=()=>{
+      const p=S.player;
+      return S.collision.overlapsSolid(p.pos.x-p.radius,p.pos.y,p.pos.z-p.radius,p.pos.x+p.radius,p.pos.y+p.height,p.pos.z+p.radius);
+    };
+    const runRail=(name,x,z,level,yaw)=>{
+      const p=S.player;
+      const ground=S.collision.groundHeightAt(x,z,S.LEVEL_Y[level]+.3,p.radius);
+      assert(ground!==null,`${name}: aucun sol de départ`);
+      place(x,ground,z,level,yaw);
+      assert(!overlap(),`${name}: position initiale incrustée`);
+      S.input.down.add('KeyW');
+      S.input.down.add('ShiftLeft');
+      S.input.down.add('Space');
+      let teleported=false;
+      let minY=p.pos.y;
+      for(let i=0;i<45;i++){
+        const before=p.pos.clone();
+        S.step(.05,1);
+        if(before.distanceTo(p.pos)>2)teleported=true;
+        minY=Math.min(minY,p.pos.y);
+      }
+      clear();
+      assert(!teleported,`${name}: téléportation de sécurité`);
+      assert(minY>=S.LEVEL_Y[level]-.25,`${name}: passage au niveau inférieur (${minY})`);
+      output.rails.push({name,final:p.pos.toArray(),minY});
+    };
+    runRail('H1-gauche-bas',-23,-4,1,Math.PI/2);
+    runRail('H1-gauche-haut',-23,4,1,Math.PI/2);
+    runRail('H1-passerelle',2,0,1,-Math.PI/2);
+    runRail('H1-sud',-10,-6,1,Math.PI);
+    runRail('H2-passerelle',2.5,0,1,Math.PI/2);
+    runRail('H2-est',17,0,1,-Math.PI/2);
+    runRail('H2-nord',10,6,1,0);
+    runRail('quaiA-ouest',0,3,2,Math.PI/2);
+    runRail('quaiA-est-bas',17,-3,2,-Math.PI/2);
+    runRail('quaiA-sud',8,-4.5,2,Math.PI);
+    runRail('rue-tremie-ouest',32,7,0,Math.PI/2);
+    runRail('rue-verriere-ouest',-15,0,0,Math.PI/2);
+
+    const walkwayGround=S.collision.groundHeightAt(2.5,-6,S.LEVEL_Y[1]+.3,S.player.radius);
+    assert(walkwayGround!==null,'passerelle: aucun sol de départ');
+    place(2.5,walkwayGround,-6,1,Math.PI);
+    S.input.down.add('KeyW');
+    S.input.down.add('ShiftLeft');
+    let walkwayTeleported=false;
+    for(let i=0;i<50;i++){
+      const before=S.player.pos.clone();
+      S.step(.05,1);
+      if(before.distanceTo(S.player.pos)>2)walkwayTeleported=true;
+    }
+    clear();
+    assert(!walkwayTeleported,'passerelle: téléportation de sécurité');
+    assert(S.player.pos.z>5.2,'passerelle: traversée bloquée');
+    output.passerelle={final:S.player.pos.toArray()};
+
+    const enter=(record,atTop)=>{
+      const p=S.player;
+      const point=atTop?record.top:record.bottom;
+      const direction=record.longDir.clone().multiplyScalar(atTop?-1:1);
+      const yaw=Math.atan2(direction.x,-direction.z);
+      place(point.x,point.y,point.z,atTop?record.topLevel:record.bottomLevel,yaw);
+      p.ramp=record.ramp;
+      assert(!overlap(),`${record.group}/${record.kind}/${atTop?'haut':'bas'}: position initiale incrustée`);
+      S.input.down.add('KeyW');
+      S.input.down.add('ShiftLeft');
+      let entered=false;
+      let teleported=false;
+      for(let i=0;i<35;i++){
+        const before=p.pos.clone();
+        S.step(.05,1);
+        if(before.distanceTo(p.pos)>2)teleported=true;
+        const s=S.escToLocal(record.group,p.pos.x,p.pos.z).s;
+        if((!atTop&&s>.12)||(atTop&&s<record.L-.12)){
+          entered=true;
+          break;
+        }
+      }
+      clear();
+      assert(entered,`${record.group}/${record.kind}/${atTop?'haut':'bas'}: entrée bloquée`);
+      assert(!teleported,`${record.group}/${record.kind}/${atTop?'haut':'bas'}: téléportation de sécurité`);
+      output.corridors.push({group:record.group,kind:record.kind,end:atTop?'haut':'bas',final:p.pos.toArray()});
+    };
+    for(const record of S.escalators){
+      enter(record,false);
+      enter(record,true);
+    }
+    return output;
+  });
+  if(errors.length)throw new Error(errors.join('\n'));
+  console.log(JSON.stringify({status:'réussis',durationMs:Date.now()-started,results}));
+}catch(error){
+  console.error(`Échec des tests rails : ${error.message}`);
+  process.exitCode=1;
+}finally{
+  if(browser)await browser.close();
+}

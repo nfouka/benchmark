@@ -398,8 +398,8 @@ function escVisualBuildGroup(spec){
   const builder=builders[frame.topLevel];
   const materials=escVisualMaterials();
   const before=escVisualBatchKeys(builder);
-  const stepStart=.75;
-  const stepEnd=frame.L-.75;
+  const stepStart=.2;
+  const stepEnd=frame.L-.2;
   const group={frame,builder,stepMesh:null,stepCorridors:[],handrailMaterials:{},drawCalls:0,stepStart,stepEnd};
   const step=escVisualStepGeometry(materials);
   const range=stepEnd-stepStart;
@@ -434,11 +434,11 @@ function escVisualBuildGroup(spec){
     const [u0,u1]=corridor.u;
     const center=(u0+u1)*.5;
     group.stepCorridors.push({kind:corridor.kind,center,count,offset:corridor.kind==='up'?0:count,phase:0,quaternion:escVisualBasis(frame,corridor.kind==='up'?1:-1)});
-    for(const end of [.55,frame.L-.55]){
+    for(const end of [.45,frame.L-.45]){
       const bottom=end<frame.L*.5;
-      const sA=bottom?0:frame.L-.55;
-      const sB=bottom?.55:frame.L;
-      const teethS=bottom?.55:frame.L-.55;
+      const sA=bottom?0:frame.L-.45;
+      const sB=bottom?.45:frame.L;
+      const teethS=bottom?.45:frame.L-.45;
       const h=escProfile(frame.H,teethS);
       escSweep(builder,'steelDark',frame,u0,u1,-.02,.005,sA,sB);
       escVisualBox(builder,frame,'steel',sA,sB,u0,u1,h+.005,h+.022,'escalator-comb');
@@ -448,6 +448,9 @@ function escVisualBuildGroup(spec){
         escVisualBox(builder,frame,'steel',toothS0,toothS1,u,u+.014,h+.022,h+.035,'escalator-comb-tooth');
       }
       escVisualBox(builder,frame,'paintYellow',teethS-.01,teethS+.01,u0,u1,h+.022,h+.027,'escalator-comb-yellow');
+      const backingA=bottom?.45:frame.L-1.3;
+      const backingB=bottom?1.3:frame.L-.45;
+      escSweep(builder,'steelDark',frame,u0,u1,.004,.008,backingA,backingB);
     }
     for(const u of [u0+.08,u1-.08]){
       const geometry=escVisualHandrailGeometry(frame,u);
@@ -487,7 +490,9 @@ function escVisualUpdateSteps(dt){
           1-smoothstep(landing,landing+transition,s),
           smoothstep(group.frame.L-landing-transition,group.frame.L-landing,s)
         );
-        const position=escPoint(group.frame,s,corridor.center,escProfile(group.frame.H,s)+lift);
+        const bottomDrop=.03*(1-smoothstep(0,.45,s));
+        const topDrop=.03*(1-smoothstep(0,.45,group.frame.L-s));
+        const position=escPoint(group.frame,s,corridor.center,escProfile(group.frame.H,s)+lift-Math.max(bottomDrop,topDrop));
         const matrix=new THREE.Matrix4().compose(position,corridor.quaternion,new THREE.Vector3(1,1,1));
         group.stepMesh.setMatrixAt(corridor.offset+i,matrix);
       }

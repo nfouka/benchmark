@@ -74,23 +74,6 @@ function escSolid(frame,s0,s1,u0,u1,y0,y1,tag){
   return addSolid(bounds.x0,frame.baseY+y0,bounds.z0,bounds.x1,frame.baseY+y1,bounds.z1,{tag});
 }
 
-function escSurface(frame,u0,u1){
-  const material=builderMaterial('concrete');
-  const step=.5;
-  for(let s=0;s<frame.L;s+=step){
-    const end=Math.min(frame.L,s+step);
-    const y0=escProfile(frame.H,s)+.01;
-    const y1=escProfile(frame.H,end)+.01;
-    const vertices=[
-      escPoint(frame,s,u0,y0).toArray(),
-      escPoint(frame,end,u0,y1).toArray(),
-      escPoint(frame,end,u1,y1).toArray(),
-      escPoint(frame,s,u1,y0).toArray()
-    ];
-    worldBuilder._quad(material,vertices,[0,1,0]);
-  }
-}
-
 function escTransportUpdate(){
   player.carry.set(0,0,0);
   if(!player.onGround||!player.ramp||!player.ramp.info)return;
@@ -135,8 +118,7 @@ function buildEscalators(){
         longDir:frame.longDir.clone(),direction,L:frame.L
       };
       escalatorRecords.push(record);
-      if(corridor.kind==='stairs')escSurface(frame,u0,u1);
-    }
+      }
     for(const u of [-2.8,-1.2,.4,2.8]){
       for(let s=0;s<frame.L;s+=.5){
         const end=Math.min(frame.L,s+.5);

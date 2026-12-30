@@ -16,6 +16,7 @@ initMaterials();
 buildStructure();
 buildEscalators();
 buildEscalatorVisuals();
+buildStairsAndRails();
 finishBuilders();
 const mainEnvironment=makeEnvMap(mainRenderer);
 mainScene.environment=mainEnvironment;
