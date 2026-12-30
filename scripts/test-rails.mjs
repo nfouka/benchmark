@@ -20,7 +20,7 @@ try{
   await page.waitForFunction(()=>window.STATION&&window.STATION.player&&window.STATION.fixedStairs&&document.getElementById('loading').classList.contains('is-hidden'),{timeout:20000});
   const results=await page.evaluate(()=>{
     const S=window.STATION;
-    const output={rails:[],corridors:[],passerelle:null,shops:[],gates:[],partitions:[]};
+    const output={rails:[],corridors:[],passerelle:null,shops:[],gates:[],partitions:[],platformDoors:[]};
     const assert=(condition,message)=>{
       if(!condition)throw new Error(message);
     };
@@ -237,6 +237,51 @@ try{
     assert(gates.every((gate)=>gate.open<.01),'portillon: fermeture automatique');
     assert(gates.every((gate)=>gate.leaves.every((leaf)=>leaf.solid.enabled)),'portillon: solide inactif fermé');
     output.forceOpen={opened:true,closed:true};
+    for(const id of ['A1','A2','B1','B2']){
+      const api=S.platformDoors[id];
+      assert(api&&api.doors.length===12,`${id}: douze portes attendues`);
+      api.setOpen(1);
+      assert(api.doors.every((door)=>door.solid.enabled===false),`${id}: solide actif portes ouvertes`);
+      api.setOpen(0);
+      assert(api.doors.every((door)=>door.solid.enabled),`${id}: solide inactif portes fermées`);
+    }
+    const platformSpecs=[
+      {id:'A1',level:2,x:2.25,z:8,yaw:Math.PI,axis:'z',sign:1},
+      {id:'A2',level:2,x:2.25,z:-8,yaw:0,axis:'z',sign:-1},
+      {id:'B1',level:3,x:8,z:2.25,yaw:Math.PI/2,axis:'x',sign:1},
+      {id:'B2',level:3,x:-8,z:2.25,yaw:-Math.PI/2,axis:'x',sign:-1}
+    ];
+    for(const spec of platformSpecs){
+      const api=S.platformDoors[spec.id];
+      const ground=S.collision.groundHeightAt(spec.x,spec.z,S.LEVEL_Y[spec.level]+.3,S.player.radius);
+      assert(ground!==null,`${spec.id}: aucun sol de départ`);
+      api.setOpen(0);
+      place(spec.x,ground,spec.z,spec.level,spec.yaw);
+      assert(!overlap(),`${spec.id}: position initiale incrustée`);
+      S.input.down.add('KeyW');
+      S.input.down.add('ShiftLeft');
+      for(let i=0;i<35;i++)S.step(.05,1);
+      clear();
+      const closedPosition=S.player.pos;
+      const closedCrossed=spec.axis==='z'?closedPosition.z*spec.sign>9.1:closedPosition.x*spec.sign>9.1;
+      assert(!closedCrossed,`${spec.id}: traversée portes fermées`);
+      assert(!overlap(),`${spec.id}: joueur incrusté portes fermées`);
+      api.setOpen(1);
+      place(spec.x,ground,spec.z,spec.level,spec.yaw);
+      S.input.down.add('KeyW');
+      S.input.down.add('ShiftLeft');
+      let openCrossed=false;
+      for(let i=0;i<35;i++){
+        S.step(.05,1);
+        const position=S.player.pos;
+        if(spec.axis==='z'?position.z*spec.sign>9.1:position.x*spec.sign>9.1){openCrossed=true;break;}
+      }
+      clear();
+      assert(openCrossed,`${spec.id}: traversée portes ouvertes`);
+      place(spec.x,ground,spec.z,spec.level,spec.yaw);
+      api.setOpen(0);
+      output.platformDoors.push({id:spec.id,closed:true,open:true,final:S.player.pos.toArray()});
+    }
     return output;
   });
   if(errors.length)throw new Error(errors.join('\n'));

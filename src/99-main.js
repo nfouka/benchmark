@@ -50,6 +50,7 @@ buildShops();
 buildGates();
 buildMezzSigns();
 buildMezzFurniture();
+buildPlatformDoors();
 finishBuilders();
 buildLighting(mainScene,mainRenderer);
 buildRender(mainScene,mainRenderer);

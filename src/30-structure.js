@@ -87,43 +87,6 @@ function structureMezzanine(){
   }
 }
 
-function structureDoorLine(builder,axis,fixed,start,end,baseY,line,tag){
-  const openings=[];
-  for(const center of LAYOUT.train.carCenters){
-    for(const offset of LAYOUT.train.doors.offsets){
-      const a=center+offset-LAYOUT.train.doors.width*.5;
-      const b=center+offset+LAYOUT.train.doors.width*.5;
-      if(b>start&&a<end)openings.push({a:Math.max(start,a),b:Math.min(end,b)});
-    }
-  }
-  openings.sort((a,b)=>a.a-b.a);
-  const coords=(a,b,y0,y1)=>axis==='x'
-    ?[a,y0,fixed-.06,b,y1,fixed+.06]
-    :[fixed-.06,y0,a,fixed+.06,y1,b];
-  let cursor=start;
-  for(const opening of openings){
-    if(opening.a>cursor+.02){
-      const c=coords(cursor,opening.a,baseY,baseY+2.7);
-      structureBox(builder,'glass',...c,`${tag}-verre`,{solid:false});
-      addDynamicSolid(...c,{tag:`${tag}-verre`});
-    }
-    cursor=Math.max(cursor,opening.b);
-  }
-  if(cursor<end-.02){
-    const c=coords(cursor,end,baseY,baseY+2.7);
-    structureBox(builder,'glass',...c,`${tag}-verre`,{solid:false});
-    addDynamicSolid(...c,{tag:`${tag}-verre`});
-  }
-  const beam=axis==='x'
-    ?[start,baseY+2.7,fixed-.1,end,baseY+2.85,fixed+.1]
-    :[fixed-.1,baseY+2.7,start,fixed+.1,baseY+2.85,end];
-  structureBox(builder,'steelDark',...beam,`${tag}-linteau`);
-  const accent=[...beam];
-  accent[1]=baseY+2.85;
-  accent[4]=baseY+2.9;
-  structureBox(builder,line==='A'?'accentA':'accentB',...accent,`${tag}-bandeau`,{solid:false});
-}
-
 function structureQuayA(){
   const builder=builders[2];
   const hole={x:LAYOUT.levels[2].hole.x,z:LAYOUT.levels[2].hole.z};
@@ -136,8 +99,6 @@ function structureQuayA(){
   const portals=[-10.8,10.8].map((center)=>({center,width:3.4,bottom:-15.1,top:-10.6}));
   structurePortalWall(builder,'x',32,32.4,-13,13,-15.5,-7.6,portals,'quaiA-portail-x32');
   structurePortalWall(builder,'x',-32.4,-32,-13,13,-15.5,-7.6,portals,'quaiA-portail-x-32');
-  structureDoorLine(builder,'x',9.1,-32,32,-14,'A','quaiA-portes-z9');
-  structureDoorLine(builder,'x',-9.1,-32,32,-14,'A','quaiA-portes-z-9');
 }
 
 function structureQuayB(){
@@ -162,8 +123,6 @@ function structureQuayB(){
   structureBox(builder,'concrete',16,-16.4,-3.4,16.4,-14.6,3.4,'puits-escalator-mur-x16');
   structureBox(builder,'concrete',13,-16.4,-3.8,16.4,-14.6,-3.4,'puits-escalator-mur-z0');
   structureBox(builder,'concrete',13,-16.4,3.4,16.4,-14.6,3.8,'puits-escalator-mur-z1');
-  structureDoorLine(builder,'z',9.1,-32,32,-22,'B','quaiB-portes-x9');
-  structureDoorLine(builder,'z',-9.1,-32,32,-22,'B','quaiB-portes-x-9');
 }
 
 function structureTunnelPoint(axis,longitudinal,lateral,point){
