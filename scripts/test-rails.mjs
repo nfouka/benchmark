@@ -237,6 +237,7 @@ try{
     assert(gates.every((gate)=>gate.open<.01),'portillon: fermeture automatique');
     assert(gates.every((gate)=>gate.leaves.every((leaf)=>leaf.solid.enabled)),'portillon: solide inactif fermé');
     output.forceOpen={opened:true,closed:true};
+    S.setTrainsRunning(false);
     for(const id of ['A1','A2','B1','B2']){
       const api=S.platformDoors[id];
       assert(api&&api.doors.length===12,`${id}: douze portes attendues`);
@@ -282,6 +283,7 @@ try{
       api.setOpen(0);
       output.platformDoors.push({id:spec.id,closed:true,open:true,final:S.player.pos.toArray()});
     }
+    S.setTrainsRunning(true);
     return output;
   });
   if(errors.length)throw new Error(errors.join('\n'));

@@ -204,7 +204,7 @@ function structureTunnelSegment(axis,start,end,lateral,baseY){
 function structureRailsAndTies(axis,lateral,baseY){
   const builder=worldBuilder;
   const gauge=1.435;
-  const tieGeometry=new THREE.BoxGeometry(2.6,.12,.18);
+  const tieGeometry=new THREE.BoxGeometry(2.6,.22,.18);
   const tieMatrices=[];
   for(const side of [-1,1]){
     const offset=lateral+side*gauge*.5;
@@ -215,11 +215,11 @@ function structureRailsAndTies(axis,lateral,baseY){
     }
   }
   for(let s=-230;s<=230;s+=.6){
-    const position=axis==='x'?new THREE.Vector3(s,baseY+.06,lateral):new THREE.Vector3(lateral,baseY+.06,s);
+    const position=axis==='x'?new THREE.Vector3(s,baseY+.01,lateral):new THREE.Vector3(lateral,baseY+.01,s);
     const rotation=axis==='x'?new THREE.Quaternion().setFromEuler(new THREE.Euler(0,Math.PI/2,0)):new THREE.Quaternion();
     tieMatrices.push(new THREE.Matrix4().compose(position,rotation,new THREE.Vector3(1,1,1)));
   }
-  builder.instances(tieGeometry,'wood',tieMatrices,{castShadow:false});
+  builder.instances(tieGeometry,'tunnelConcrete',tieMatrices,{castShadow:false});
 }
 
 function structureTunnels(){

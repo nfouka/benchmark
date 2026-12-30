@@ -55,6 +55,8 @@ buildMezzFurniture();
   buildPlatformPosters();
   buildInfoScreens();
   finishBuilders();
+buildTrains();
+buildTunnelDetails();
 buildLighting(mainScene,mainRenderer);
 buildRender(mainScene,mainRenderer);
 function mainApplyView(){

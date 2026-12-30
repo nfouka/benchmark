@@ -256,6 +256,9 @@ function initMaterials(){
     out.height=.5+cloud*.1-(streak>.58?.08:0);
   },{normal:true,normalForce:2});
   MAT.concreteDark=new THREE.MeshStandardMaterial({map:concreteDark.map,normalMap:concreteDark.normal,roughness:.9,metalness:0,envMapIntensity:.45});
+  MAT.tunnelConcrete=new THREE.MeshStandardMaterial({color:0x3f4448,roughness:.94,metalness:0});
+  MAT.tunnelConcrete.userData.noReflect=true;
+  MAT.tunnelConcrete.userData.receiveShadow=false;
 
   const slabSample=(base,seed,motif=4.8,roughBase=.22)=>(u,v,x,y,out)=>{
     const mx=u*motif;

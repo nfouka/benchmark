@@ -111,16 +111,26 @@ function infoScreenRefresh(record){
   record.texture.needsUpdate=true;
 }
 
+function infoScreenTrackDirection(quay,t,n,line){
+  if(line==='A'){
+    const z=quay.axis==='x'?n:t;
+    return z>=0?1:-1;
+  }
+  const x=quay.axis==='z'?n:t;
+  return x>=0?1:-1;
+}
+
 function infoScreenAdd(quay,t,n,line,index){
   const baseY=quay.baseY;
   const centerY=baseY+2.875;
   const top=baseY+3.15;
   const ceiling=quay.ceilingY;
   const tNormal=quay.axis==='x'?new THREE.Vector3(1,0,0):new THREE.Vector3(0,0,1);
+  const direction=infoScreenTrackDirection(quay,t,n,line);
+  const key=`${line}:${direction}`;
   infoScreenBoxMatrices[quay.builder].push(platformFurnitureBoxMatrix(quay,t,n,centerY,.08,1.9,.55));
+  if(!infoScreenFaceMatrices[quay.builder][key])infoScreenFaceMatrices[quay.builder][key]=[];
   for(const side of [1,-1]){
-    const key=`${line}:${side}`;
-    if(!infoScreenFaceMatrices[quay.builder][key])infoScreenFaceMatrices[quay.builder][key]=[];
     const normal=tNormal.clone().multiplyScalar(side);
     infoScreenFaceMatrices[quay.builder][key].push(platformFurniturePlaneMatrix(quay,t+side*.05,n,centerY,normal));
   }
@@ -130,7 +140,7 @@ function infoScreenAdd(quay,t,n,line,index){
     const point=platformFurniturePoint(quay,t,n+offset,cableY);
     infoScreenCableMatrices[quay.builder].push(furnitureMatrix(point[0],point[1],point[2],0,0,0,.018,height,.018));
   }
-  infoScreenRecords.push({id:`${quay.id}-${index}`,line,position:platformFurniturePoint(quay,t,n,centerY),bottom:baseY+2.6,dimensions:[1.9,.55,.08],ceilingY:ceiling});
+  infoScreenRecords.push({id:`${quay.id}-${index}`,line,position:platformFurniturePoint(quay,t,n,centerY),bottom:baseY+2.6,dimensions:[1.9,.55,.08],ceilingY:ceiling,direction,track:line==='A'?(direction>0?'A1':'A2'):(direction>0?'B1':'B2')});
 }
 
 function infoScreenBuildMeshes(){
