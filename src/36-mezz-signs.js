@@ -1,64 +1,64 @@
 const mezzNetworkLines=[
   {id:'A',color:'#ff7a3d',stations:[
-    {nom:'Aube des Toits',x:.10,y:.48},
-    {nom:'Jardin des Ondes',x:.20,y:.48},
-    {nom:'Place des Lumières',x:.30,y:.48},
-    {nom:'Pont des Ailes',x:.40,y:.48},
+    {nom:'Port-Céleste',x:.10,y:.48},
+    {nom:'Moulin-Rouillé',x:.20,y:.48},
+    {nom:'Pont-aux-Loutres',x:.30,y:.48},
+    {nom:'Les Tanneries',x:.40,y:.48},
     {nom:'Verrière',x:.52,y:.48},
-    {nom:'Marché des Toits',x:.64,y:.48},
-    {nom:'Parc des Brumes',x:.74,y:.48},
-    {nom:'Jardin des Cèdres',x:.84,y:.48},
-    {nom:'Terminus des Ailes',x:.94,y:.48}
+    {nom:'Hôpital Saint-Aubin',x:.64,y:.48},
+    {nom:'Parc du Belvédère',x:.74,y:.48},
+    {nom:'Halle aux Grains',x:.84,y:.48},
+    {nom:'Les Hauts-Vergers',x:.94,y:.48}
   ]},
   {id:'B',color:'#1fb8a6',stations:[
-    {nom:'Observatoire des Brumes',x:.52,y:.08},
-    {nom:'Quai des Brumes',x:.52,y:.18},
-    {nom:'Jardin des Sources',x:.52,y:.28},
-    {nom:'Place des Étoiles',x:.52,y:.38},
-    {nom:'Parc des Cèdres',x:.52,y:.58},
-    {nom:'Marché des Ondes',x:.52,y:.68},
-    {nom:'Jardin des Ailes',x:.52,y:.78},
-    {nom:'Terminus des Brumes',x:.52,y:.88}
+    {nom:'Observatoire',x:.52,y:.08},
+    {nom:'Université',x:.52,y:.18},
+    {nom:'Écluse Neuve',x:.52,y:.28},
+    {nom:'Fort-Mercier',x:.52,y:.38},
+    {nom:'Trois-Fontaines',x:.52,y:.58},
+    {nom:'La Chapelle-Haute',x:.52,y:.68},
+    {nom:'Jardin des Simples',x:.52,y:.78},
+    {nom:'Quai des Brumes',x:.52,y:.88}
   ]},
   {id:'C',color:'#8d6bd6',stations:[
-    {nom:'Cèdre des Lignes',x:.08,y:.18},
-    {nom:'Cèdre des Ondes',x:.18,y:.18},
-    {nom:'Cèdre des Ailes',x:.28,y:.38},
-    {nom:'Cèdre des Brumes',x:.38,y:.38},
-    {nom:'Cèdre des Toits',x:.48,y:.58},
-    {nom:'Cèdre des Lumières',x:.58,y:.58},
-    {nom:'Cèdre des Sources',x:.68,y:.78},
-    {nom:'Terminus du Cèdre',x:.78,y:.78}
+    {nom:'Rotonde',x:.08,y:.18},
+    {nom:'Vieux-Port',x:.18,y:.18},
+    {nom:'Cité Radieuse',x:.28,y:.38},
+    {nom:'Les Glacières',x:.38,y:.38},
+    {nom:'Butte-aux-Lièvres',x:.48,y:.58},
+    {nom:'Stade Océane',x:.58,y:.58},
+    {nom:'Gare du Levant',x:.68,y:.78},
+    {nom:'Théâtre Municipal',x:.78,y:.78}
   ]},
   {id:'D',color:'#e6b422',stations:[
-    {nom:'Étoile des Lignes',x:.92,y:.18},
-    {nom:'Étoile des Ondes',x:.82,y:.18},
-    {nom:'Étoile des Ailes',x:.72,y:.38},
-    {nom:'Étoile des Brumes',x:.62,y:.38},
-    {nom:'Étoile des Toits',x:.52,y:.58},
-    {nom:'Étoile des Lumières',x:.42,y:.58},
-    {nom:'Étoile des Sources',x:.32,y:.78},
-    {nom:'Terminus de l’Étoile',x:.22,y:.78}
+    {nom:'Place des Horlogers',x:.92,y:.18},
+    {nom:'Canal Saint-Rémi',x:.82,y:.18},
+    {nom:'Les Verreries',x:.72,y:.38},
+    {nom:'Mairie-Vieille',x:.62,y:.38},
+    {nom:'Porte du Large',x:.52,y:.58},
+    {nom:'Allée des Tilleuls',x:.42,y:.58},
+    {nom:'Le Phare',x:.32,y:.78},
+    {nom:'Forges-Nouvelles',x:.22,y:.78}
   ]},
   {id:'E',color:'#3f7fd1',stations:[
-    {nom:'Source des Lignes',x:.08,y:.82},
-    {nom:'Source des Ondes',x:.18,y:.82},
-    {nom:'Source des Ailes',x:.28,y:.62},
-    {nom:'Source des Brumes',x:.38,y:.62},
-    {nom:'Source des Toits',x:.48,y:.42},
-    {nom:'Source des Lumières',x:.58,y:.42},
-    {nom:'Source des Cèdres',x:.68,y:.22},
-    {nom:'Terminus de la Source',x:.78,y:.22}
+    {nom:'Bibliothèque',x:.08,y:.82},
+    {nom:'Val-Fleuri',x:.18,y:.82},
+    {nom:'Jardin des Sources',x:.28,y:.62},
+    {nom:'Place des Étoiles',x:.38,y:.62},
+    {nom:'Parc des Cèdres',x:.48,y:.42},
+    {nom:'Marché aux Poissons',x:.58,y:.42},
+    {nom:'Gare des Forts',x:.68,y:.22},
+    {nom:'Villa des Fleurs',x:.78,y:.22}
   ]},
   {id:'F',color:'#d9638f',stations:[
-    {nom:'Brumes des Lignes',x:.92,y:.82},
-    {nom:'Brumes des Ondes',x:.82,y:.82},
-    {nom:'Brumes des Ailes',x:.72,y:.62},
-    {nom:'Brumes des Toits',x:.62,y:.62},
-    {nom:'Brumes des Lumières',x:.52,y:.42},
-    {nom:'Brumes des Sources',x:.42,y:.42},
-    {nom:'Brumes des Cèdres',x:.32,y:.22},
-    {nom:'Terminus des Ondes',x:.22,y:.22}
+    {nom:'Château des Forts',x:.92,y:.82},
+    {nom:'Moulin des Forts',x:.82,y:.82},
+    {nom:'Pont des Fleurs',x:.72,y:.62},
+    {nom:'Place des Toits',x:.62,y:.62},
+    {nom:'Parc des Sources',x:.52,y:.42},
+    {nom:'Halle aux Poissons',x:.42,y:.42},
+    {nom:'Université des Lumières',x:.32,y:.22},
+    {nom:'Écluse des Étoiles',x:.22,y:.22}
   ]}
 ];
 const mezzNetworkVerriere={nom:'Verrière',x:.52,y:.48};
@@ -141,7 +141,7 @@ function mezzRectOverlap(a,b){
 }
 
 function mezzDrawLabel(ctx,text,x,y,radius,index,obstacles,w,h,accent=false){
-  const fontSize=accent?28:24;
+  const fontSize=Math.round((accent?28:24)*1.5);
   ctx.font=`600 ${fontSize}px ${FONT_FAMILY}`;
   const labelWidth=ctx.measureText(text).width+16;
   const labelHeight=fontSize+12;
@@ -150,7 +150,7 @@ function mezzDrawLabel(ctx,text,x,y,radius,index,obstacles,w,h,accent=false){
   const below={x:x-labelWidth*.5,y:y+gap};
   const right={x:x+gap,y:y-labelHeight*.5};
   const left={x:x-gap-labelWidth,y:y-labelHeight*.5};
-  const candidates=index%2===0?[above,below,right,left]:[below,above,left,right];
+  const candidates=accent?[right,left,above,below]:(index%2===0?[above,below,right,left]:[below,above,left,right]);
   let best=null;
   let bestOverlap=Infinity;
   for(const candidate of candidates){
@@ -167,10 +167,10 @@ function mezzDrawLabel(ctx,text,x,y,radius,index,obstacles,w,h,accent=false){
   }
   if(!best)return;
   ctx.save();
-  ctx.fillStyle=accent?'#26343d':'#f7f5ef';
+  ctx.fillStyle=accent?'#c94b42':'#f7f5ef';
   mezzRoundedRect(ctx,best.x,best.y,best.w,best.h,8);
   ctx.fill();
-  ctx.fillStyle=accent?'#ffffff':'#26343d';
+  ctx.fillStyle=accent?'#ffffff':'#1c2126';
   ctx.textAlign='left';
   ctx.textBaseline='middle';
   ctx.fillText(text,best.x+8,best.y+best.h*.5);
@@ -299,23 +299,54 @@ function drawNetworkMap(ctx,w,h){
     for(let j=0;j<line.stations.length;j++){
       const station=line.stations[j];
       const radius=station.nom==='Verrière'?25:(j===0||j===line.stations.length-1?18:13);
-      mezzDrawLabel(ctx,station.nom,station.x*w,station.y*h,radius,j,obstacles,w,h,station.nom==='Verrière');
+      mezzDrawLabel(ctx,station.nom==='Verrière'?'Vous êtes ici':station.nom,station.x*w,station.y*h,radius,j,obstacles,w,h,station.nom==='Verrière');
     }
   }
   ctx.restore();
 }
 
-function mezzDrawSuspendedText(ctx,w,h,text){
+function mezzDrawUpArrow(ctx,x,y,size){
+  ctx.save();
+  ctx.strokeStyle='#f5f7f8';
+  ctx.fillStyle='#f5f7f8';
+  ctx.lineWidth=Math.max(4,size*.12);
+  ctx.lineCap='round';
+  ctx.beginPath();
+  ctx.moveTo(x,y+size*.42);
+  ctx.lineTo(x,y-size*.28);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x,y-size*.55);
+  ctx.lineTo(x-size*.24,y-size*.12);
+  ctx.lineTo(x+size*.24,y-size*.12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function mezzDrawSuspendedText(ctx,w,h,text,upArrow=false){
   ctx.fillStyle='#111820';
   ctx.fillRect(0,0,w,h);
-  ctx.fillStyle='#f5f7f8';
-  ctx.textAlign='center';
   ctx.textBaseline='middle';
-  let size=Math.round(h*.42);
-  const setFont=()=>{ctx.font=`700 ${size}px ${FONT_FAMILY}`;};
-  setFont();
-  while(ctx.measureText(text).width>w*.88&&size>12){size--;setFont();}
-  ctx.fillText(text,w*.5,h*.52);
+  if(text==='Quais A B'){
+    const radius=h*.22;
+    const y=h*.5;
+    if(upArrow)mezzDrawUpArrow(ctx,w*.12,y,h*.55);
+    ctx.fillStyle='#f5f7f8';
+    ctx.textAlign='left';
+    ctx.font=`700 ${Math.round(h*.42)}px ${FONT_FAMILY}`;
+    ctx.fillText('Quais',upArrow?w*.30:w*.18,y);
+    drawLineBadge(ctx,w*.78,y,radius,'A');
+    drawLineBadge(ctx,w*.90,y,radius,'B');
+  }else{
+    ctx.fillStyle='#f5f7f8';
+    ctx.textAlign='center';
+    let size=Math.round(h*.42);
+    const setFont=()=>{ctx.font=`700 ${size}px ${FONT_FAMILY}`;};
+    setFont();
+    while(ctx.measureText(text).width>w*.88&&size>12){size--;setFont();}
+    ctx.fillText(text,w*.5,h*.52);
+  }
   ctx.fillStyle='#ff7a3d';
   ctx.fillRect(0,h-8,w*.5,8);
   ctx.fillStyle='#1fb8a6';
@@ -324,9 +355,11 @@ function mezzDrawSuspendedText(ctx,w,h,text){
 
 function mezzAddSuspendedSign(builder,spec,index){
   const centerY=-4.35;
+  const cableBottom=centerY+.25;
+  const cableHeight=-1.05-cableBottom;
   const angle=Math.PI/2;
   const normal={x:Math.sin(angle),z:Math.cos(angle)};
-  const front=makeSign((ctx,w,h)=>mezzDrawSuspendedText(ctx,w,h,spec.front),2.6,.5,{emissive:.18,dimmable:false,pxPerM:256});
+  const front=makeSign((ctx,w,h)=>mezzDrawSuspendedText(ctx,w,h,spec.front,spec.upArrow),2.6,.5,{emissive:.18,dimmable:false,pxPerM:256});
   const back=makeSign((ctx,w,h)=>mezzDrawSuspendedText(ctx,w,h,spec.back),2.6,.5,{emissive:.18,dimmable:false,pxPerM:256});
   front.mesh.position.set(spec.x+normal.x*.05,centerY,spec.z+normal.z*.05);
   front.mesh.rotation.y=angle;
@@ -341,10 +374,10 @@ function mezzAddSuspendedSign(builder,spec,index){
   }
   if(Math.abs(normal.x)>.5){
     builder.box('steelDark',spec.x-.04,centerY-.25,spec.z-1.34,spec.x+.04,centerY+.25,spec.z+1.34,{solid:false,tag:`mezz-sign-${index+1}-cadre`});
-    for(const dz of [-1.1,1.1])builder.cyl('steelDark',spec.x,centerY+.25,spec.z+dz,.018,3.05,{solid:false,segments:8,tag:`mezz-sign-${index+1}-cable-${dz}`});
+    for(const dz of [-1.1,1.1])builder.cyl('steelDark',spec.x,cableBottom,spec.z+dz,.018,cableHeight,{solid:false,segments:8,tag:`mezz-sign-${index+1}-cable-${dz}`});
   }else{
     builder.box('steelDark',spec.x-1.34,centerY-.25,spec.z-.04,spec.x+1.34,centerY+.25,spec.z+.04,{solid:false,tag:`mezz-sign-${index+1}-cadre`});
-    for(const dx of [-1.1,1.1])builder.cyl('steelDark',spec.x+dx,centerY+.25,spec.z,.018,3.05,{solid:false,segments:8,tag:`mezz-sign-${index+1}-cable-${dx}`});
+    for(const dx of [-1.1,1.1])builder.cyl('steelDark',spec.x+dx,cableBottom,spec.z,.018,cableHeight,{solid:false,segments:8,tag:`mezz-sign-${index+1}-cable-${dx}`});
   }
 }
 
@@ -353,6 +386,7 @@ function buildMezzSigns(){
   mezzSignsBuilt=true;
   const builder=builders[1];
   const map=makeSign(drawNetworkMap,6,3,{emissive:.22,dimmable:false,pxPerM:512});
+  map.material.roughness=.95;map.material.metalness=0;map.material.envMapIntensity=0;map.material.color.setHex(0x000000);map.material.emissiveIntensity*=2.4;map.material.userData.baseEmissiveIntensity*=2.4;
   map.mesh.position.set(31,-4.6,-15.75);
   map.mesh.rotation.y=0;
   map.mesh.name='Plan-du-reseau-mezzanine';
@@ -366,7 +400,7 @@ function buildMezzSigns(){
   builder.box('steelDark',28,-3.16,-15.82,34,-3.04,-15.70,{solid:false,tag:'mezz-network-frame-top'});
   builder.box('steelDark',28,-6.16,-15.82,34,-6.04,-15.70,{solid:false,tag:'mezz-network-frame-bottom'});
   const specs=[
-    {x:28,z:0,front:'← Quais A B',back:'Sortie →'},
+    {x:28,z:0,front:'Quais A B',back:'Sortie →',upArrow:true},
     {x:12,z:-8,front:'Quais A B',back:'Quais A B'},
     {x:12,z:8,front:'Quais A B',back:'Quais A B'},
     {x:-6,z:-8,front:'Quais A B',back:'Quais A B'},

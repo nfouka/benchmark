@@ -49,6 +49,7 @@ buildStreet();
 buildShops();
 buildGates();
 buildMezzSigns();
+buildMezzFurniture();
 finishBuilders();
 buildLighting(mainScene,mainRenderer);
 buildRender(mainScene,mainRenderer);
