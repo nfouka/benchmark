@@ -2,7 +2,7 @@ Game.levels=[new THREE.Group(),new THREE.Group(),new THREE.Group(),new THREE.Gro
 for(let i=0;i<Game.levels.length;i++)Game.levels[i].name=LEVEL_NAMES[i];
 Game.world=new THREE.Group();
 Game.world.name='Tunnels';
-const builderTileSize=24;
+const builderTileSize=48;
 const builderUVScratch={u:0,v:0};
 
 function builderMaterial(mat){
@@ -59,6 +59,7 @@ class LevelBuilder{
       if(name!=='position'&&name!=='normal'&&name!=='uv')g.deleteAttribute(name);
     }
     g.morphAttributes={};
+    if(opts.tag)g.userData.tag=opts.tag;
     g.clearGroups();
     g.computeBoundingBox();
     const box=g.boundingBox;
@@ -242,7 +243,7 @@ class LevelBuilder{
     geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
     geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
     geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
-    return this._storeGeometry(material,geometry,{worldUV:false});
+    return this._storeGeometry(material,geometry,{worldUV:false,tag:opts.tag});
   }
 
   floor(mat,x0,x1,z0,z1,yTop,yBottom,holes=[],opts={}){

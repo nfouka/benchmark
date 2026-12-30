@@ -24,18 +24,50 @@ try{
   page.on('console',(message)=>{if(message.type()==='error')errors.push(message.text());});
   const results=[];
   const failures=[];
+  const setView=async(view)=>{
+    await page.evaluate((value)=>{
+      const S=window.STATION;
+      const [x,y,z,yaw,pitch]=value.split(',').map(Number);
+      const camera=S.Game.camera;
+      camera.position.set(x,y,z);
+      const yawRadians=yaw*Math.PI/180;
+      const pitchRadians=pitch*Math.PI/180;
+      const cosPitch=Math.cos(pitchRadians);
+      const direction=new THREE.Vector3(Math.sin(yawRadians)*cosPitch,Math.sin(pitchRadians),-Math.cos(yawRadians)*cosPitch);
+      camera.lookAt(camera.position.clone().add(direction));
+      camera.updateMatrixWorld();
+    },view);
+  };
+  const initialUrl=`${pathToFileURL(path.resolve('station-metro.html')).href}?view=${encodeURIComponent(views[0].view)}&quality=HAUTE`;
+  await page.goto(initialUrl,{waitUntil:'load',timeout:30000});
+  await page.waitForFunction(()=>window.STATION&&window.STATION.lighting&&document.getElementById('loading').classList.contains('is-hidden'),{timeout:30000});
+  await page.evaluate(()=>{const S=window.STATION;S.Game.paused=true;S.input.down.clear();});
   for(const item of views){
-    const url=`${pathToFileURL(path.resolve('station-metro.html')).href}?view=${encodeURIComponent(item.view)}&brightness=0.8&quality=HAUTE`;
-    await page.goto(url,{waitUntil:'load',timeout:30000});
-    await page.waitForFunction(()=>window.STATION&&window.STATION.lighting&&document.getElementById('loading').classList.contains('is-hidden'),{timeout:30000});
+    await setView(item.view);
+    await page.evaluate(()=>{
+      const S=window.STATION;
+      S.setBrightness(.8);
+      for(const light of S.lighting.pool){
+        const data=light.userData;
+        data.fixture=null;data.pendingFixture=null;data.phase='idle';data.fade=1;light.intensity=0;
+      }
+      S.lighting.assign();
+      S.step(.05,120);
+      S.updateLevelVisibility(S.Game.camera);
+    });
     const measurements=await page.evaluate((values)=>{
       const S=window.STATION;
-      S.Game.paused=true;
-      S.input.down.clear();
       const output=[];
       for(const value of values){
         S.setBrightness(value);
-        S.step(.05,60);
+        if(value===0){
+          for(const light of S.lighting.pool){
+            const data=light.userData;
+            data.fixture=null;data.pendingFixture=null;data.phase='idle';data.fade=1;light.intensity=0;
+          }
+          S.lighting.assign();
+        }
+        S.step(.05,120);
         S.Game.renderer.render(S.Game.scene,S.Game.camera);
         const renderer=S.Game.renderer;
         const gl=renderer.getContext();

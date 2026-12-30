@@ -179,6 +179,25 @@ function gateBuildKiosks(builder){
   },.45,.55,44.62,-5.45,14.2,-Math.PI/2,'info-enseigne');
 }
 
+function gateMergeStaticBatches(builder){
+  const isGate=(geometry)=>/^(gate-|borne-|info-)/.test(geometry.userData.tag||'');
+  for(const tileMap of builder.batches.values()){
+    const entries=[...tileMap.entries()];
+    if(entries.length<2)continue;
+    let target=entries[0][0];
+    for(const [tile,geometries] of entries)if(geometries.length>tileMap.get(target).length)target=tile;
+    const gates=[];
+    for(const [tile,geometries] of entries){
+      const remaining=[];
+      for(const geometry of geometries){
+        if(isGate(geometry))gates.push(geometry);else remaining.push(geometry);
+      }
+      if(remaining.length)tileMap.set(tile,remaining);else tileMap.delete(tile);
+    }
+    if(gates.length)tileMap.set(target,[...(tileMap.get(target)||[]),...gates]);
+  }
+}
+
 function buildGates(){
   if(gatesBuilt)return gatePassages;
   gatesBuilt=true;
@@ -201,6 +220,7 @@ function buildGates(){
   gateBuildCabinets(builder);
   gateBuildLeaves(builder);
   gateBuildKiosks(builder);
+  gateMergeStaticBatches(builder);
   gateUpdateLeaves();
   window.STATION.gates=gatePassages;
   window.STATION.gatesBuilt=true;

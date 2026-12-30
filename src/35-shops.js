@@ -469,7 +469,7 @@ function buildShops(){
   shopBuildFlorist(builder,specs[3],colored,botanical);
   shopBuildVending(builder);
   builder.finish();
-  shopGroup.traverse((object)=>{if(object.isMesh)object.castShadow=false;});
+  shopGroup.traverse((object)=>{if(object.isMesh){object.castShadow=false;object.userData.noReflect=true;}});
   window.STATION.shops=shopRecords;
   return shopRecords;
 }

@@ -270,6 +270,7 @@ function streetStorefrontMaterial(type){
   material.userData.baseEmissive=0xffffff;
   material.userData.baseEmissiveIntensity=.32;
   material.userData.dimmable=true;
+  material.userData.noReflect=true;
   return material;
 }
 
@@ -313,6 +314,7 @@ function streetWindowMaterial(style){
   material.userData.baseEmissive=0xffffff;
   material.userData.baseEmissiveIntensity=.34;
   material.userData.dimmable=true;
+  material.userData.noReflect=true;
   return material;
 }
 
