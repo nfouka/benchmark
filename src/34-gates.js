@@ -111,8 +111,7 @@ function gateBuildCabinets(builder){
     const z=(cabinet.z0+cabinet.z1)*.5;
     gateBox(builder,'steel',21.25,-7,cabinet.z0,22.75,-6,cabinet.z1,`gate-cabinet-${i}`,true,{bevel:.08});
     gateBox(builder,'steelDark',21.22,-6.95,cabinet.z0+.025,21.27,-6.05,cabinet.z1-.025,`gate-cabinet-${i}-flanc`,false);
-    builder.cyl('steelDark',22,-6,z,.16,.03,{solid:false,segments:16,tag:`gate-cabinet-${i}-lecteur-base`});
-    builder.cyl('ledWhite',22,-5.97,z,.11,.035,{solid:false,segments:16,tag:`gate-cabinet-${i}-lecteur`});
+    builder.cyl('ledWhite',22,-6,z,.11,.018,{solid:false,segments:24,tag:`gate-cabinet-${i}-lecteur`});
     gateBox(builder,gateRedMaterial,21.23,-6.35,cabinet.z0+.025,21.26,-6.25,cabinet.z1-.025,`gate-cabinet-${i}-rouge`,false);
     gateBox(builder,gateGreenMaterial,22.74,-6.35,cabinet.z0+.025,22.77,-6.25,cabinet.z1-.025,`gate-cabinet-${i}-vert`,false);
   }
@@ -158,6 +157,7 @@ function gateBuildKiosks(builder){
       ctx.fillText('LIGNE A  1,80 €',w*.5,h*.47);
       ctx.fillText('LIGNE B  1,80 €',w*.5,h*.63);
       ctx.fillStyle='#7de2b0';
+      ctx.font=`500 ${Math.round(h*.065)}px ${FONT_FAMILY}`;
       ctx.fillText('CHOIX DES BILLETS',w*.5,h*.84);
     },.52,.72,44.72,-5.85,z,-Math.PI/2,`${tag}-ecran`);
     gateBox(builder,'steelDark',44.68,-6.45,z+.18,44.76,-6.25,z+.30,`${tag}-lecteur`,false);
