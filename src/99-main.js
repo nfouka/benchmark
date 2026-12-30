@@ -14,6 +14,7 @@ for(const level of Game.levels)mainScene.add(level);
 mainScene.add(Game.world);
 initMaterials();
 buildStructure();
+buildEscalators();
 finishBuilders();
 const mainEnvironment=makeEnvMap(mainRenderer);
 mainScene.environment=mainEnvironment;

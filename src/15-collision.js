@@ -280,7 +280,7 @@ function moveBody(body,dx,dy,dz){
       if(ramp.enabled===false||pos.x<ramp.x0||pos.x>ramp.x1||pos.z<ramp.z0||pos.z>ramp.z1)continue;
       const height=ramp.heightAt(pos.x,pos.z);
       if(typeof height!=='number'||!Number.isFinite(height)||oldY<height-.5)continue;
-      if(ground===null||height>ground){ground=height;rampRef=ramp;}
+      if(ground===null||height>=ground-.000001){ground=height;rampRef=ramp;}
     }
     if(ground!==null){
       const drop=oldY-ground;

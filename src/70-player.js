@@ -130,6 +130,7 @@ function playerOverlapAt(position){
 }
 
 function playerOnTrack(){
+  if(player.ramp&&player.ramp.info&&player.ramp.info.group)return false;
   if(player.level!==2&&player.level!==3)return false;
   return player.pos.y<LEVEL_Y[player.level]-.8;
 }
@@ -299,8 +300,6 @@ function playerUpdate(dt,force=false){
   if(!player.onGround&&!jumped)player.vel.y-=14*dt;
   else if(player.onGround&&!jumped)player.vel.y=0;
 
-  const oldX=player.pos.x;
-  const oldZ=player.pos.z;
   const wasOnGround=player.onGround;
   const hit=moveBody(
     player,
@@ -312,7 +311,7 @@ function playerUpdate(dt,force=false){
   else if(player.onGround)player.coyote=0;
   if(hit.hitCeil&&player.vel.y>0)player.vel.y=0;
   player.level=levelOf(player.pos.y);
-  emitFootsteps(Math.hypot(player.pos.x-oldX,player.pos.z-oldZ));
+  emitFootsteps(Math.hypot(player.vel.x,player.vel.z)*dt);
 
   const yawDelta=Math.atan2(Math.sin(player.yaw-player.lastYaw),Math.cos(player.yaw-player.lastYaw));
   player.lastYaw=player.yaw;
