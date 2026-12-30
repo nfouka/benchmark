@@ -1,6 +1,33 @@
 const mainCanvas=document.getElementById('scene');
-const mainRenderer=new THREE.WebGLRenderer({canvas:mainCanvas,antialias:true});
-mainRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
+const mainRenderer=new THREE.WebGLRenderer({canvas:mainCanvas,antialias:true,powerPreference:'high-performance'});
+
+function mainSelectQuality(){
+  const params=new URLSearchParams(window.location.search);
+  const requested=String(params.get('quality')||'').toUpperCase();
+  let stored='';
+  try{stored=String(localStorage.getItem('verriere.quality')||'').toUpperCase();}catch{}
+  let gpuName='inconnu';
+  try{
+    const gl=mainRenderer.getContext();
+    const extension=gl.getExtension('WEBGL_debug_renderer_info');
+    if(extension)gpuName=gl.getParameter(extension.UNMASKED_RENDERER_WEBGL);
+  }catch{}
+  Game.gpuName=String(gpuName);
+  let quality='';
+  let autoQuality=false;
+  if(QUALITY_PRESETS[requested])quality=requested;
+  else if(QUALITY_PRESETS[stored])quality=stored;
+  else{
+    const lowPower=/intel.*(?:uhd|hd|iris)|swiftshader|microsoft basic/i.test(Game.gpuName);
+    quality=lowPower?'BASSE':'HAUTE';
+    autoQuality=true;
+  }
+  Game.quality=quality;
+  Game.autoQuality=autoQuality;
+  try{localStorage.setItem('verriere.quality',quality);}catch{}
+}
+mainSelectQuality();
+mainRenderer.setPixelRatio(renderEffectivePixelRatio(QUALITY_PRESETS[Game.quality].pixelRatio,QUALITY_PRESETS[Game.quality]));
 mainRenderer.setSize(window.innerWidth,window.innerHeight);
 const mainScene=new THREE.Scene();
 mainScene.background=new THREE.Color(0x05070a);
@@ -19,6 +46,7 @@ buildEscalatorVisuals();
 buildStairsAndRails();
 finishBuilders();
 buildLighting(mainScene,mainRenderer);
+buildRender(mainScene,mainRenderer);
 function mainApplyView(){
   const params=new URLSearchParams(window.location.search);
   const view=params.get('view');
@@ -40,11 +68,12 @@ const mainLoading=document.getElementById('loading');
 let mainPreviousTime=performance.now();
 let mainFirstFrame=true;
 function mainFrame(now){
-  const dt=Math.min((now-mainPreviousTime)/1000,0.05);
+  const rawDt=(now-mainPreviousTime)/1000;
+  const dt=Math.min(rawDt,0.05);
   mainPreviousTime=now;
   Game.time+=dt;
   for(const update of Game.updaters) update(dt,Game.time);
-  mainRenderer.render(mainScene,mainCamera);
+  if(!Game.renderPaused)renderStation(dt,rawDt);
   if(mainFirstFrame){
     mainLoading.classList.add('is-hidden');
     mainFirstFrame=false;
@@ -55,5 +84,6 @@ window.addEventListener('resize',()=>{
   mainCamera.aspect=window.innerWidth/window.innerHeight;
   mainCamera.updateProjectionMatrix();
   mainRenderer.setSize(window.innerWidth,window.innerHeight);
+  if(window.STATION.renderResize)window.STATION.renderResize();
 });
 requestAnimationFrame(mainFrame);

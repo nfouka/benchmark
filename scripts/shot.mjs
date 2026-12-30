@@ -40,7 +40,7 @@ try{
   browser=await puppeteer.launch({
     executablePath:'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
     headless:true,
-    args:['--no-sandbox','--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist','--disable-dev-shm-usage']
+    args:['--no-sandbox','--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist','--disable-dev-shm-usage','--force_high_performance_gpu']
   });
   const page=await browser.newPage();
   await page.setViewport({width:1280,height:720,deviceScaleFactor:1});

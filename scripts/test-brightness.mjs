@@ -25,7 +25,7 @@ try{
   const results=[];
   const failures=[];
   for(const item of views){
-    const url=`${pathToFileURL(path.resolve('station-metro.html')).href}?view=${encodeURIComponent(item.view)}&brightness=0.8`;
+    const url=`${pathToFileURL(path.resolve('station-metro.html')).href}?view=${encodeURIComponent(item.view)}&brightness=0.8&quality=HAUTE`;
     await page.goto(url,{waitUntil:'load',timeout:30000});
     await page.waitForFunction(()=>window.STATION&&window.STATION.lighting&&document.getElementById('loading').classList.contains('is-hidden'),{timeout:30000});
     const measurements=await page.evaluate((values)=>{

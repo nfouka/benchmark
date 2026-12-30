@@ -1,5 +1,7 @@
 const lightingFixtures=[];
 const lightingPool=[];
+const lightingAllLights=[];
+const lightingInactiveLights=[];
 const lightingMaterials=new Set();
 let lightingBuilt=false;
 let lightingAssignmentTimer=0;
@@ -357,8 +359,68 @@ function lightingInstallContactShader(){
   }
 }
 
+function lightingCreateLight(){
+  const light=new THREE.PointLight(0xffffff,0,18,1.5);
+  light.name=`station-point-${lightingAllLights.length}`;
+  light.castShadow=false;
+  light.userData.fixture=null;
+  light.userData.pendingFixture=null;
+  light.userData.phase='idle';
+  light.userData.fade=1;
+  lightingAllLights.push(light);
+  Game.scene.add(light);
+  return light;
+}
+
+function lightingSetLightCount(count){
+  if(!lightingBuilt)return;
+  const target=clamp(Math.round(Number(count)||0),0,9);
+  while(lightingPool.length>target){
+    const light=lightingPool.pop();
+    const data=light.userData;
+    data.fixture=null;
+    data.pendingFixture=null;
+    data.phase='idle';
+    data.fade=0;
+    light.intensity=0;
+    lightingInactiveLights.push(light);
+  }
+  while(lightingPool.length<target){
+    const light=lightingInactiveLights.pop()||lightingCreateLight();
+    const data=light.userData;
+    data.fixture=null;
+    data.pendingFixture=null;
+    data.phase='idle';
+    data.fade=0;
+    lightingPool.push(light);
+  }
+  lightingAssign();
+  for(const light of lightingPool)lightingUpdateLight(light,0);
+}
+
+function lightingApplyQuality(preset){
+  if(!lightingBuilt||!preset)return;
+  lightingPreset=preset;
+  const renderer=Game.renderer;
+  renderer.shadowMap.enabled=preset.shadow>0;
+  if(lightingDirectional){
+    lightingDirectional.castShadow=preset.shadow>0;
+    const size=preset.shadow>0?preset.shadow:1024;
+    const shadow=lightingDirectional.shadow;
+    if(shadow.mapSize.x!==size||shadow.mapSize.y!==size){
+      if(shadow.map){shadow.map.dispose();shadow.map=null;}
+      shadow.mapSize.set(size,size);
+    }
+    shadow.needsUpdate=true;
+  }
+  lightingSetLightCount(preset.lights);
+  lightingUpdateDirectional(0,lightingFocus());
+}
+
 function buildLighting(scene=Game.scene,renderer=Game.renderer){
   if(lightingBuilt)return window.STATION.lighting;
+  const qualityParam=new URLSearchParams(window.location.search).get('quality');
+  if(QUALITY_PRESETS[qualityParam])Game.quality=qualityParam;
   lightingPreset=QUALITY_PRESETS[Game.quality]||QUALITY_PRESETS.HAUTE;
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -384,16 +446,12 @@ function buildLighting(scene=Game.scene,renderer=Game.renderer){
   lightingDirectional.shadow.radius=2;
   scene.add(lightingDirectional);
   scene.add(lightingDirectional.target);
-  for(let i=0;i<lightingPreset.lights;i++){
-    const light=new THREE.PointLight(0xffffff,0,18,1.5);
-    light.name=`station-point-${i}`;
-    light.castShadow=false;
-    light.userData.fixture=null;
-    light.userData.pendingFixture=null;
-    light.userData.phase='idle';
-    light.userData.fade=1;
-    lightingPool.push(light);
-    scene.add(light);
+  for(let i=0;i<9;i++)lightingCreateLight();
+  lightingPool.push(...lightingAllLights.slice(0,lightingPreset.lights));
+  lightingInactiveLights.push(...lightingAllLights.slice(lightingPreset.lights));
+  for(const light of lightingInactiveLights){
+    light.intensity=0;
+    light.userData.fade=0;
   }
   lightingBackgroundBase=scene.background&&scene.background.isColor?scene.background.clone():null;
   scene.environment=makeEnvMap(renderer);
@@ -432,7 +490,9 @@ function buildLighting(scene=Game.scene,renderer=Game.renderer){
   window.STATION.addFixture=addFixture;
   window.STATION.lightingFixtures=lightingFixtures;
   window.STATION.lightingPool=lightingPool;
-  window.STATION.lighting={fixtures:lightingFixtures,pool:lightingPool,directional:lightingDirectional,hemisphere:lightingHemisphere,emergencyHemisphere:lightingEmergencyHemisphere,setBrightness:lightingSetBrightness,assign:lightingAssign};
+  window.STATION.lightingAllLights=lightingAllLights;
+  window.STATION.lighting={fixtures:lightingFixtures,pool:lightingPool,allLights:lightingAllLights,directional:lightingDirectional,hemisphere:lightingHemisphere,emergencyHemisphere:lightingEmergencyHemisphere,setBrightness:lightingSetBrightness,assign:lightingAssign,setLightCount:lightingSetLightCount,applyQuality:lightingApplyQuality};
+  window.STATION.applyLightingQuality=lightingApplyQuality;
   return window.STATION.lighting;
 }
 
