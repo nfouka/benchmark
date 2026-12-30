@@ -135,7 +135,7 @@ function buildEscalators(){
         longDir:frame.longDir.clone(),direction,L:frame.L
       };
       escalatorRecords.push(record);
-      escSurface(frame,u0,u1);
+      if(corridor.kind==='stairs')escSurface(frame,u0,u1);
     }
     for(const u of [-2.8,-1.2,.4,2.8]){
       for(let s=0;s<frame.L;s+=.5){
