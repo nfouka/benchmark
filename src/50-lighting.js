@@ -65,8 +65,8 @@ function lightingPopulateFixtures(){
     }
   }
   const street=[-24,-12,0,12,24,36];
-  for(let i=0;i<street.length;i++)addFixture(0,{x:street[i],y:3.2,z:22,color:i%2?0xffd2a1:0xddeeff,intensity:16,range:28});
-  addFixture(0,{x:36,y:3.2,z:12,color:0xfff4e8,intensity:20,range:28});
+  for(let i=0;i<street.length;i++)addFixture(0,{x:street[i],y:3.2,z:22,color:i%2?0xffd2a1:0xddeeff,intensity:10,range:28});
+  addFixture(0,{x:36,y:3.2,z:12,color:0xfff4e8,intensity:12,range:28});
   for(let level=0;level<4;level++){
     const anchors=[];
     for(const spec of LAYOUT.escalators){
@@ -82,6 +82,7 @@ function lightingPopulateFixtures(){
       addFixture(level,{x:point.x,y:LEVEL_Y[level]+2.4,z:point.z,color:i%2===0?0x5dffa0:0xff5a55,intensity:level===0?16:(level===3?56:45),range:14,emergency:true});
     }
   }
+  for(const spec of streetFixtureSpecs)addFixture(spec.level,spec);
 }
 
 function lightingFocus(){
@@ -241,7 +242,8 @@ function lightingApplyGlobal(){
   if(lightingHemisphere)lightingHemisphere.intensity=1.0*curve*lightingLevelGain;
   if(lightingEmergencyHemisphere)lightingEmergencyHemisphere.intensity=.12*lightingEmergencyFactor();
   if(!Game.scene)return;
-  Game.scene.environmentIntensity=Game.brightness<=0?0:Math.max(.02,1.0*curve*lightingLevelGain);
+  const environmentGain=lightingFocusLevel(lightingFocus())===0 ? 1-.6*smoothstep(.25,.8,Game.brightness) : 1;
+  Game.scene.environmentIntensity=Game.brightness<=0?0:Math.max(.02,1.0*curve*lightingLevelGain*environmentGain);
   if(lightingBackgroundBase&&Game.scene.background&&Game.scene.background.isColor){
     Game.scene.background.copy(lightingBackgroundBase).multiplyScalar(Game.brightness<=0?0:curve*lightingLevelGain);
   }

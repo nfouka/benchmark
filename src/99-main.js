@@ -45,6 +45,7 @@ buildEscalators();
 buildEscalatorVisuals();
 buildStairsAndRails();
 buildCeilings();
+buildStreet();
 finishBuilders();
 buildLighting(mainScene,mainRenderer);
 buildRender(mainScene,mainRenderer);

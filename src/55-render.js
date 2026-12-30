@@ -98,7 +98,8 @@ function renderInstallReflectionMaterial(material,name){
       varying vec4 vStationReflectionUv;
       ${shader.fragmentShader}`;
     shader.fragmentShader=shader.fragmentShader.replace('vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;',`vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;
-      float stationReflectionMask=step(.0001,normalize(vStationReflectionWorldNormal).y)*step(abs(vStationReflectionWorldPosition.y-uReflY),.06)*step(.5,uReflectionEnabled);
+      float stationReflectionTolerance=mix(.06,.14,step(abs(uReflY),.001));
+      float stationReflectionMask=step(.0001,normalize(vStationReflectionWorldNormal).y)*step(abs(vStationReflectionWorldPosition.y-uReflY),stationReflectionTolerance)*step(.5,uReflectionEnabled);
       stationReflectionMask*=step(.0001,vStationReflectionUv.w);
       vec3 stationReflectionViewDir=normalize(cameraPosition-vStationReflectionWorldPosition);
       float stationReflectionFacing=clamp(dot(normalize(vStationReflectionWorldNormal),stationReflectionViewDir),0.0,1.0);

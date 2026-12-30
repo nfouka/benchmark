@@ -59,11 +59,6 @@ function structureStreet(){
   structureBox(builder,'stoneDark',-28,0,29.95,58,.12,30.25,'rue-bordure-z30');
   structureBox(builder,'stoneDark',-28.25,0,-24,-28, .12,34,'rue-bordure-x-28');
   structureBox(builder,'stoneDark',58,0,-24,58.25,.12,34,'rue-bordure-x58');
-  structureBox(builder,'glass',-14,2.8,-4,12,2.86,4,'verriere-toit');
-  structureBox(builder,'steelDark',-14.15,2.8,-4.15,-14,3,4,'verriere-cadre-x0');
-  structureBox(builder,'steelDark',12,2.8,-4.15,12.15,3,4,'verriere-cadre-x1');
-  structureBox(builder,'steelDark',-14.15,2.8,-4.15,12.15,3,-4,'verriere-cadre-z0');
-  structureBox(builder,'steelDark',-14.15,2.8,4,12.15,3,4.15,'verriere-cadre-z1');
   addSolid(-14,0,-4,12,2.8,4,{tag:'verriere-non-praticable'});
   addSolid(-28.2,0,-24,-28,6,34,{tag:'rue-limite-x-28'});
   addSolid(58,0,-24,58.2,6,34,{tag:'rue-limite-x58'});
