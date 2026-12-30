@@ -62,6 +62,41 @@ function materialHash(x,y,seed=0){
   return (h>>>0)/4294967295;
 }
 
+function terrazzoChip(u,v,cells,seed,density,out){
+  const cellU=u*cells;
+  const cellV=v*cells;
+  const cx=((Math.floor(cellU)%cells)+cells)%cells;
+  const cy=((Math.floor(cellV)%cells)+cells)%cells;
+  const pick=materialHash(cx,cy,seed);
+  const localX=cellU-Math.floor(cellU);
+  const localY=cellV-Math.floor(cellV);
+  const shape=(localX-.5)*(localX-.5)+(localY-.5)*(localY-.5);
+  if(pick>=density||shape>.32)return;
+  const colorPick=materialHash(cx,cy,seed+2);
+  if(colorPick<.008){
+    if(colorPick<.0027){out.r=145;out.g=151;out.b=147;}
+    else if(colorPick<.0053){out.r=157;out.g=145;out.b=137;}
+    else{out.r=137;out.g=151;out.b=148;}
+    return;
+  }
+  const tone=materialHash(cx,cy,seed+1);
+  const shade=(tone-.5)*34;
+  if(tone<.33){out.r=151+shade;out.g=149+shade;out.b=144+shade;}
+  else if(tone<.66){out.r=174+shade;out.g=171+shade;out.b=165+shade;}
+  else{out.r=204+shade;out.g=200+shade;out.b=193+shade;}
+}
+
+function periodicPuddle(u,v,seed){
+  const noise=tileNoiseOctaves(u,v,2,2,seed);
+  const grid=2;
+  const cellU=u*grid;
+  const cellV=v*grid;
+  const dx=cellU-Math.round(cellU);
+  const dy=cellV-Math.round(cellV);
+  const radius=.22+(noise-.5)*.12;
+  return 1-smoothstep(radius,radius+.07,Math.hypot(dx,dy));
+}
+
 function makeCanvasTexture(w,h,draw,opts={}){
   const canvas=document.createElement('canvas');
   canvas.width=w;
@@ -188,24 +223,24 @@ function initMaterials(){
   if(materialsInitialized) return MAT;
   const concrete=makeSurfaceTextures(1024,4,(u,v,x,y,out)=>{
     const cloud=tileNoiseOctaves(u,v,4,2,11)-.5;
-    const bubble=tileNoise(u*128,v*128,128,29);
+    const bubble=tileNoise(u*768,v*768,768,29);
     const phaseX=(u*4)%2;
     const phaseY=(v*4)%2;
-    const jointX=Math.min(phaseX,2-phaseX);
-    const jointY=Math.min(phaseY,2-phaseY);
+    const jointX=Math.min(phaseX,2-phaseX)/4;
+    const jointY=Math.min(phaseY,2-phaseY)/4;
     const tieX=Math.abs(phaseX-1);
     const tieY=Math.abs(phaseY-1);
-    let shade=cloud*22;
-    let height=.5+cloud*.12;
-    if(bubble>.84){ shade+=12; height+=.08; }
-    if(bubble<.08){ shade-=10; height-=.06; }
-    if(jointX<.018||jointY<.018){ shade-=42; height-=.22; }
-    if(tieX*tieX+tieY*tieY<.0009){ shade-=35; height-=.28; }
+    let shade=cloud*14;
+    let height=.5+cloud*.0075;
+    if(bubble>.985){ shade+=2; height+=.005; }
+    if(bubble<.015){ shade-=2; height-=.004; }
+    if(jointX<8/1000/4||jointY<8/1000/4){ shade-=8; height-=.0125; }
+    if(tieX*tieX+tieY*tieY<.0004){ shade-=6; height-=.01; }
     out.r=201+shade;
     out.g=198+shade;
     out.b=192+shade;
     out.height=height;
-  },{normal:true,normalForce:3});
+  },{normal:true,normalForce:.1875});
   MAT.concrete=new THREE.MeshStandardMaterial({map:concrete.map,normalMap:concrete.normal,roughness:.82,metalness:0,envMapIntensity:.65});
 
   const concreteDark=makeSurfaceTextures(512,4,(u,v,x,y,out)=>{
@@ -225,19 +260,21 @@ function initMaterials(){
   const slabSample=(base,seed,motif=4.8,roughBase=.22)=>(u,v,x,y,out)=>{
     const mx=u*motif;
     const my=v*motif;
-    const row=Math.floor(my/.6);
-    const offset=(row&1)*.6;
+    const colCount=Math.max(1,Math.round(motif/1.2));
+    const rowCount=Math.max(2,Math.round(motif/.6/2)*2);
+    const tileW=motif/colCount;
+    const tileH=motif/rowCount;
+    const row=Math.floor(my/tileH);
+    const offset=(row&1)*tileW*.5;
     const shifted=mx+offset;
-    const col=Math.floor(shifted/1.2);
-    const localX=shifted-col*1.2;
-    const localY=my-row*.6;
-    const colCount=Math.round(motif/1.2);
-    const rowCount=Math.round(motif/.6);
+    const col=Math.floor(shifted/tileW);
+    const localX=shifted-col*tileW;
+    const localY=my-row*tileH;
     const colMod=((col%colCount)+colCount)%colCount;
     const rowMod=((row%rowCount)+rowCount)%rowCount;
     const variation=materialHash(colMod,rowMod,seed)-.5;
     const vein=tileNoiseOctaves(u,v,8,2,seed+1)-.5;
-    const joint=Math.min(localX,1.2-localX,localY,.6-localY);
+    const joint=Math.min(localX,tileW-localX,localY,tileH-localY);
     let shade=variation*12+vein*8;
     let height=.5+vein*.08;
     let roughness=roughBase+Math.max(0,vein+.5-.58)*.45;
@@ -255,26 +292,17 @@ function initMaterials(){
   MAT.stoneDark=new THREE.MeshStandardMaterial({map:stoneDark.map,normalMap:stoneDark.normal,roughnessMap:stoneDark.roughness,roughness:1,metalness:0,envMapIntensity:.65});
   MAT.stoneDark.userData.baseRoughness=.28;
 
-  const terrazzo=makeSurfaceTextures(512,2.4,(u,v,x,y,out)=>{
+  const terrazzo=makeSurfaceTextures(512,1.2,(u,v,x,y,out)=>{
     const cloud=tileNoiseOctaves(u,v,4,2,91)-.5;
-    const chip=tileNoise(u*96,v*96,96,92);
-    let r=218+cloud*10;
-    let g=214+cloud*10;
-    let b=205+cloud*10;
-    if(chip>.79){
-      const cellX=((Math.floor(u*96)%96)+96)%96;
-      const cellY=((Math.floor(v*96)%96)+96)%96;
-      const pick=materialHash(cellX,cellY,93);
-      if(pick<.25){ r=190; g=105; b=75; }
-      else if(pick<.5){ r=70; g=145; b=137; }
-      else if(pick<.75){ r=70; g=70; b=72; }
-      else { r=245; g=241; b=229; }
-    }
-    out.r=r;
-    out.g=g;
-    out.b=b;
+    out.r=189+cloud*3;
+    out.g=186+cloud*3;
+    out.b=180+cloud*3;
+    terrazzoChip(u,v,400,92,.18,out);
+    terrazzoChip(u,v,200,96,.12,out);
+    terrazzoChip(u,v,133,98,.07,out);
+    terrazzoChip(u,v,100,100,.04,out);
   },{});
-  MAT.terrazzo=new THREE.MeshStandardMaterial({map:terrazzo.map,roughness:.38,metalness:0,envMapIntensity:.7});
+  MAT.terrazzo=new THREE.MeshStandardMaterial({map:terrazzo.map,roughness:.55,metalness:0,envMapIntensity:.45});
 
   const wood=makeSurfaceTextures(512,2.4,(u,v,x,y,out)=>{
     const mx=u*2.4;
@@ -341,31 +369,29 @@ function initMaterials(){
   },{normal:true,normalForce:4});
   MAT.tactile=new THREE.MeshStandardMaterial({map:tactile.map,normalMap:tactile.normal,roughness:.62,metalness:0,envMapIntensity:.55});
 
-  const asphalt=makeSurfaceTextures(512,4,(u,v,x,y,out)=>{
-    const puddle=tileNoiseOctaves(u,v,4,3,171);
+  const asphalt=makeSurfaceTextures(512,8,(u,v,x,y,out)=>{
+    const puddleMask=periodicPuddle(u,v,171);
     const aggregate=tileNoise(u*64,v*64,64,172);
-    let shade=(aggregate-.5)*24+(puddle-.5)*8;
+    let shade=(aggregate-.5)*24-12*puddleMask;
     let roughness=.72+(aggregate-.5)*.18;
-    if(puddle>.60){ roughness=.05+(puddle-.60)*.08; shade-=12; }
+    roughness=lerp(roughness,.05,puddleMask);
     out.r=40+shade;
     out.g=43+shade;
     out.b=44+shade;
-    out.height=.5+(aggregate-.5)*.25;
+    out.height=.5+(aggregate-.5)*.25-.06*puddleMask;
     out.roughness=roughness;
   },{normal:true,roughness:true,normalForce:2});
   MAT.asphalt=new THREE.MeshStandardMaterial({map:asphalt.map,normalMap:asphalt.normal,roughnessMap:asphalt.roughness,roughness:1,metalness:0,envMapIntensity:.8});
 
-  const sidewalkBase=slabSample([105,108,105],181,2.4,.38);
-  const sidewalk=makeSurfaceTextures(512,2.4,(u,v,x,y,out)=>{
+  const sidewalkBase=slabSample([105,108,105],181,8,.38);
+  const sidewalk=makeSurfaceTextures(512,8,(u,v,x,y,out)=>{
     sidewalkBase(u,v,x,y,out);
-    const puddle=tileNoiseOctaves(u,v,4,2,182);
-    if(puddle>.60){
-      out.roughness=.05;
-      out.r*=.78;
-      out.g*=.78;
-      out.b*=.78;
-      out.height-=.04;
-    }
+    const puddleMask=periodicPuddle(u,v,182);
+    out.roughness=lerp(out.roughness,.05,puddleMask);
+    out.r*=1-.22*puddleMask;
+    out.g*=1-.22*puddleMask;
+    out.b*=1-.22*puddleMask;
+    out.height-=.04*puddleMask;
   },{normal:true,roughness:true,normalForce:2});
   MAT.sidewalk=new THREE.MeshStandardMaterial({map:sidewalk.map,normalMap:sidewalk.normal,roughnessMap:sidewalk.roughness,roughness:1,metalness:0,envMapIntensity:.85});
 

@@ -79,6 +79,8 @@ function structureMezzanine(){
   const builder=builders[1];
   const holes=LAYOUT.levels[1].holes.map((hole)=>({x:hole.x,z:hole.z}));
   structureFloor(builder,'terrazzo',-34,46,-16,16,-7,-7.6,holes,'mezz-dalle');
+  structureBox(builder,'stoneDark',1,-6.98,-16,4,-7,16,'mezz-bande-passerelle',{solid:false});
+  structureBox(builder,'stoneDark',20,-6.98,-16,24,-7,16,'mezz-bande-portillons',{solid:false});
   structureWall(builder,'x',-34.4,-34,-16,16,-7,-.6,'mezz-mur-x-34');
   structureWall(builder,'x',46,46.4,-16,16,-7,-.6,'mezz-mur-x46');
   structureWall(builder,'z',-16.4,-16,-34,46,-7,-.6,'mezz-mur-z-16');
@@ -138,7 +140,7 @@ function structureDoorLine(builder,axis,fixed,start,end,baseY,line,tag){
 function structureQuayA(){
   const builder=builders[2];
   const hole={x:LAYOUT.levels[2].hole.x,z:LAYOUT.levels[2].hole.z};
-  structureFloor(builder,'terrazzo',-32,32,-9.3,9.3,-14,-14.6,[hole],'quaiA-ilot');
+  structureFloor(builder,'stone',-32,32,-9.3,9.3,-14,-14.6,[hole],'quaiA-ilot');
   for(const track of LAYOUT.levels[2].tracks){
     structureFloor(builder,'ballast',-32,32,track.z-1.7,track.z+1.7,-15.1,-15.5,[],`quaiA-voie-${track.z}`);
   }
@@ -153,7 +155,7 @@ function structureQuayA(){
 
 function structureQuayB(){
   const builder=builders[3];
-  structureFloor(builder,'terrazzo',-9.3,9.3,-32,32,-22,-22.6,[],'quaiB-ilot');
+  structureFloor(builder,'stone',-9.3,9.3,-32,32,-22,-22.6,[],'quaiB-ilot');
   for(const track of LAYOUT.levels[3].tracks){
     structureFloor(builder,'ballast',track.x-1.7,track.x+1.7,-32,32,-23.1,-23.5,[],`quaiB-voie-${track.x}`);
   }
@@ -165,7 +167,7 @@ function structureQuayB(){
   structurePortalWall(builder,'z',32,32.4,-13,13,-23.5,-15.6,portals,'quaiB-portail-z32');
   structurePortalWall(builder,'z',-32.4,-32,-13,13,-23.5,-15.6,portals,'quaiB-portail-z-32');
   const opening={x:LAYOUT.levels[3].ceilingOpening.x,z:LAYOUT.levels[3].ceilingOpening.z};
-  structureFloor(builder,'concrete',-13,13,-32,32,-15.6,-15.9,[opening],'quaiB-plafond');
+  structureFloor(builder,'concreteDark',-13,13,-32,32,-15.6,-15.9,[opening],'quaiB-plafond');
   structureBox(builder,'concrete',1,-15.6,-3.4,1.2,-14.6,3.4,'quaiB-habillage-x1');
   structureBox(builder,'concrete',1,-15.6,-3.6,13,-14.6,-3.4,'quaiB-habillage-z0');
   structureBox(builder,'concrete',1,-15.6,3.4,13,-14.6,3.6,'quaiB-habillage-z1');

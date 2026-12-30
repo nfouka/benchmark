@@ -104,20 +104,21 @@ function overlapsSolid(x0,y0,z0,x1,y1,z1){
   return found;
 }
 
-function groundHeightAt(x,z,yMax){
+function groundHeightAt(x,z,yMax,radius=0){
   let best=null;
-  const list=collisionCell(Math.floor(x/COLLISION_CELL),Math.floor(z/COLLISION_CELL));
-  if(list){
-    for(let i=0;i<list.length;i++){
-      const solid=list[i];
-      if(solid.enabled===false||x<solid.x0||x>solid.x1||z<solid.z0||z>solid.z1||solid.y1>yMax+.000001)continue;
-      if(best===null||solid.y1>best)best=solid.y1;
-    }
-  }
-  for(let i=0;i<dynamicSolids.length;i++){
-    const solid=dynamicSolids[i];
-    if(solid.enabled===false||x<solid.x0||x>solid.x1||z<solid.z0||z>solid.z1||solid.y1>yMax+.000001)continue;
-    if(best===null||solid.y1>best)best=solid.y1;
+  const consider=(solid)=>{
+    if(solid.enabled===false||solid.y1>yMax+.000001)return;
+    const inside=radius>0
+      ? x+radius>solid.x0&&x-radius<solid.x1&&z+radius>solid.z0&&z-radius<solid.z1
+      : x>=solid.x0&&x<=solid.x1&&z>=solid.z0&&z<=solid.z1;
+    if(inside&&(best===null||solid.y1>best))best=solid.y1;
+  };
+  if(radius>0){
+    collisionScanBox(x-radius,z-radius,x+radius,z+radius,consider);
+  }else{
+    const list=collisionCell(Math.floor(x/COLLISION_CELL),Math.floor(z/COLLISION_CELL));
+    if(list)for(let i=0;i<list.length;i++)consider(list[i]);
+    for(let i=0;i<dynamicSolids.length;i++)consider(dynamicSolids[i]);
   }
   for(let i=0;i<ramps.length;i++){
     const ramp=ramps[i];
@@ -272,7 +273,7 @@ function moveBody(body,dx,dy,dz){
       continue;
     }
     pos.y=oldY+sy;
-    let ground=groundHeightAt(pos.x,pos.z,oldY+.02);
+    let ground=groundHeightAt(pos.x,pos.z,oldY+.02,body.radius);
     let rampRef=null;
     for(let i=0;i<ramps.length;i++){
       const ramp=ramps[i];
@@ -282,7 +283,8 @@ function moveBody(body,dx,dy,dz){
       if(ground===null||height>ground){ground=height;rampRef=ramp;}
     }
     if(ground!==null){
-      const snapDown=body.onGround&&!mounted&&oldY-ground<=.4;
+      const drop=oldY-ground;
+      const snapDown=body.onGround&&drop<=.4&&(!mounted||drop<=body.stepUp+.02);
       const rampFollow=rampRef!==null;
       if(pos.y<=ground+.02||snapDown||rampFollow){
         pos.y=ground;
@@ -300,7 +302,7 @@ function moveBody(body,dx,dy,dz){
   }
   collisionDepenetrate(body);
   if(body.onGround){
-    const finalGround=groundHeightAt(body.pos.x,body.pos.z,body.pos.y+.02);
+    const finalGround=groundHeightAt(body.pos.x,body.pos.z,body.pos.y+.02,body.radius);
     if(finalGround!==null&&Math.abs(body.pos.y-finalGround)<=.4)body.pos.y=finalGround;
   }
   return {hitX,hitZ,hitCeil};

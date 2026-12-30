@@ -4,7 +4,7 @@ mainRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
 mainRenderer.setSize(window.innerWidth,window.innerHeight);
 const mainScene=new THREE.Scene();
 mainScene.background=new THREE.Color(0x05070a);
-const mainCamera=new THREE.PerspectiveCamera(55,window.innerWidth/window.innerHeight,0.1,500);
+const mainCamera=new THREE.PerspectiveCamera(72,window.innerWidth/window.innerHeight,0.1,500);
 mainCamera.position.set(0,2,34);
 mainCamera.lookAt(0,-7,0);
 Game.scene=mainScene;
@@ -45,6 +45,7 @@ function mainApplyView(){
 }
 mainApplyView();
 window.STATION.applyView=mainApplyView;
+if(!player.freeView)player.spawn(0);
 const mainLoading=document.getElementById('loading');
 let mainPreviousTime=performance.now();
 let mainFirstFrame=true;
