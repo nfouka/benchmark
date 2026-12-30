@@ -5,58 +5,46 @@ mainRenderer.setSize(window.innerWidth,window.innerHeight);
 const mainScene=new THREE.Scene();
 mainScene.background=new THREE.Color(0x05070a);
 const mainCamera=new THREE.PerspectiveCamera(55,window.innerWidth/window.innerHeight,0.1,500);
-mainCamera.position.set(0,0,34);
-mainCamera.lookAt(0,0,0);
+mainCamera.position.set(0,2,34);
+mainCamera.lookAt(0,-7,0);
 Game.scene=mainScene;
 Game.camera=mainCamera;
 Game.renderer=mainRenderer;
 for(const level of Game.levels)mainScene.add(level);
 mainScene.add(Game.world);
 initMaterials();
+buildStructure();
+finishBuilders();
 const mainEnvironment=makeEnvMap(mainRenderer);
 mainScene.environment=mainEnvironment;
-const mainPreviewMaterials=[
-  MAT.concrete,MAT.concreteDark,MAT.stone,MAT.stoneDark,MAT.terrazzo,MAT.wood,
-  MAT.steel,MAT.steelDark,MAT.aluminium,MAT.rubber,MAT.plastic,MAT.glass,
-  MAT.glassDark,MAT.tactile,MAT.asphalt,MAT.sidewalk,MAT.ballast,MAT.rail,
-  MAT.fabricA,MAT.fabricB,MAT.grille,MAT.ledWhite,MAT.ledWarm,MAT.ledA,
-  MAT.ledB,MAT.ledEmergency,MAT.accentA,MAT.accentB,MAT.paintYellow,MAT.paintRed
+mainScene.add(new THREE.HemisphereLight(0xddeeff,0x202028,1.4));
+const mainLights=[
+  [0,3,0,0xffe4c4,70,38],
+  [0,-4,0,0xddeeff,55,32],
+  [0,-11,0,0xffd2a1,65,34],
+  [0,-19,0,0xddeeff,55,34]
 ];
-const mainPreviewGeometry=new THREE.PlaneGeometry(4.8,4.8);
-const mainPreviewUV=mainPreviewGeometry.attributes.uv;
-const mainPreviewPosition=mainPreviewGeometry.attributes.position;
-for(let i=0;i<mainPreviewUV.count;i++){
-  mainPreviewUV.setXY(i,mainPreviewPosition.getX(i)+2.4,mainPreviewPosition.getY(i)+2.4);
+for(const [x,y,z,color,intensity,distance] of mainLights){
+  const light=new THREE.PointLight(color,intensity,distance,2);
+  light.position.set(x,y,z);
+  mainScene.add(light);
 }
-mainPreviewUV.needsUpdate=true;
-const mainPreviewGroup=new THREE.Group();
-for(let i=0;i<mainPreviewMaterials.length;i++){
-  const mesh=new THREE.Mesh(mainPreviewGeometry,mainPreviewMaterials[i]);
-  mesh.position.set((i%6-2.5)*5.2,(2-Math.floor(i/6))*5.2,0);
-  mainPreviewGroup.add(mesh);
+function mainApplyView(){
+  const params=new URLSearchParams(window.location.search);
+  const view=params.get('view');
+  if(!view)return;
+  const values=view.split(',').map((value)=>Number(value));
+  if(values.length!==5||!values.every(Number.isFinite))return;
+  const [x,y,z,yaw,pitch]=values;
+  mainCamera.position.set(x,y,z);
+  const yawRadians=yaw*Math.PI/180;
+  const pitchRadians=pitch*Math.PI/180;
+  const cosPitch=Math.cos(pitchRadians);
+  const direction=new THREE.Vector3(Math.sin(yawRadians)*cosPitch,Math.sin(pitchRadians),-Math.cos(yawRadians)*cosPitch);
+  mainCamera.lookAt(mainCamera.position.clone().add(direction));
 }
-mainScene.add(mainPreviewGroup);
-const mainSign=makeSign((ctx,w,h)=>{
-  ctx.fillStyle='#101820';
-  ctx.fillRect(0,0,w,h);
-  drawLogo(ctx,90,h/2,58);
-  ctx.fillStyle='#f2f5f6';
-  ctx.font=`300 ${h*.28}px ${FONT_FAMILY}`;
-  ctx.textAlign='left';
-  ctx.textBaseline='middle';
-  ctx.fillText('Verrière',170,h*.43);
-  ctx.fillStyle='#9fb0b8';
-  ctx.font=`500 ${h*.12}px ${FONT_FAMILY}`;
-  ctx.fillText('ONDÉA',170,h*.72);
-  drawLineBadge(ctx,w-100,h/2,48,'A');
-  drawLineBadge(ctx,w-210,h/2,48,'B');
-},8,2,{pxPerM:128,emissive:.65,dimmable:true});
-mainSign.mesh.position.set(0,15.5,0);
-mainScene.add(mainSign.mesh);
-mainScene.add(new THREE.HemisphereLight(0xddeeff,0x202028,2));
-const mainLight=new THREE.DirectionalLight(0xffffff,2);
-mainLight.position.set(4,8,6);
-mainScene.add(mainLight);
+mainApplyView();
+window.STATION.applyView=mainApplyView;
 const mainLoading=document.getElementById('loading');
 let mainPreviousTime=performance.now();
 let mainFirstFrame=true;
