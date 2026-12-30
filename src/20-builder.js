@@ -396,7 +396,7 @@ class LevelBuilder{
     mesh.instanceMatrix.needsUpdate=true;
     if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     mesh.castShadow=opts.castShadow??builderCastShadow(material);
-    mesh.receiveShadow=true;
+    mesh.receiveShadow=material.userData.receiveShadow!==false;
     mesh.matrixAutoUpdate=false;
     mesh.updateMatrix();
     this.group.add(mesh);
@@ -411,7 +411,7 @@ class LevelBuilder{
         if(!merged){
           for(const geometry of geometries){
             const mesh=new THREE.Mesh(geometry,material);
-            mesh.receiveShadow=true;
+            mesh.receiveShadow=material.userData.receiveShadow!==false;
             mesh.castShadow=builderCastShadow(material);
             mesh.matrixAutoUpdate=false;
             mesh.updateMatrix();
@@ -421,7 +421,7 @@ class LevelBuilder{
         }
         const mesh=new THREE.Mesh(merged,material);
         mesh.name=`${this.name}-${tile}`;
-        mesh.receiveShadow=true;
+        mesh.receiveShadow=material.userData.receiveShadow!==false;
         mesh.castShadow=builderCastShadow(material);
         mesh.matrixAutoUpdate=false;
         mesh.updateMatrix();

@@ -46,21 +46,21 @@ function addFixture(level,spec={}){
 function lightingPopulateFixtures(){
   if(lightingFixtures.length)return;
   for(let x=-28;x<=42;x+=10){
-    for(const z of [-11,11])addFixture(1,{x,y:-1.2,z,color:0xfff4e8,intensity:35,range:32});
+    for(const z of [-11,11])addFixture(1,{x,y:-1.55,z,color:0xfff4e8,intensity:35,range:32});
   }
-  addFixture(1,{x:0,y:-1.2,z:0,color:0xfff4e8,intensity:50,range:36});
-  addFixture(1,{x:10,y:-1.2,z:0,color:0xfff4e8,intensity:50,range:36});
+  addFixture(1,{x:0,y:-1.55,z:0,color:0xfff4e8,intensity:50,range:36});
+  addFixture(1,{x:10,y:-1.55,z:0,color:0xfff4e8,intensity:50,range:36});
   let index=0;
   for(let x=-27;x<=27;x+=10){
     for(const z of [-6,6]){
-      addFixture(2,{x,y:-8.2,z,color:index%3===0?0xffd2a1:0xddeeff,intensity:30,range:30});
+      addFixture(2,{x,y:-8.9,z,color:index%3===0?0xffd2a1:0xddeeff,intensity:29,range:30});
       index++;
     }
   }
   index=0;
   for(let z=-27;z<=27;z+=10){
     for(const x of [-6,6]){
-      addFixture(3,{x,y:-16.2,z,color:index%3===0?0xd8fff4:0xddeeff,intensity:30,range:30});
+      addFixture(3,{x,y:-16.67,z,color:index%3===0?0xd8fff4:0xddeeff,intensity:20,range:30});
       index++;
     }
   }
@@ -79,7 +79,7 @@ function lightingPopulateFixtures(){
       const s=anchor.s===0?.8:anchor.frame.L-.8;
       const u=i%2===0?-2.2:2.2;
       const point=escPoint(anchor.frame,s,u,0);
-      addFixture(level,{x:point.x,y:LEVEL_Y[level]+2.4,z:point.z,color:i%2===0?0x5dffa0:0xff5a55,intensity:level===0?16:45,range:14,emergency:true});
+      addFixture(level,{x:point.x,y:LEVEL_Y[level]+2.4,z:point.z,color:i%2===0?0x5dffa0:0xff5a55,intensity:level===0?16:(level===3?56:45),range:14,emergency:true});
     }
   }
 }
@@ -237,6 +237,7 @@ function lightingApplyMaterials(){
 
 function lightingApplyGlobal(){
   const curve=lightingBrightnessCurve();
+  if(ceilingWood)ceilingWood.color.setScalar(.08+.92*curve*lightingLevelGain);
   if(lightingHemisphere)lightingHemisphere.intensity=1.0*curve*lightingLevelGain;
   if(lightingEmergencyHemisphere)lightingEmergencyHemisphere.intensity=.12*lightingEmergencyFactor();
   if(!Game.scene)return;

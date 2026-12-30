@@ -311,7 +311,9 @@ function renderUpdateReflection(){
   const currentEnabled=renderReflectionUniforms.uReflectionEnabled.value;
   const hidden=[];
   Game.scene.traverse((object)=>{
-    if(object.userData&&object.userData.noReflect){
+    const material=object.material;
+    const materialNoReflect=Array.isArray(material)?material.some((entry)=>entry&&entry.userData&&entry.userData.noReflect):material&&material.userData&&material.userData.noReflect;
+    if((object.userData&&object.userData.noReflect)||materialNoReflect){
       hidden.push([object,object.visible]);
       object.visible=false;
     }
