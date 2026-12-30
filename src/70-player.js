@@ -232,6 +232,7 @@ function teleportTo(level=0){
   player.tilt=0;
   player.fade=0;
   syncPlayerCamera(0,true);
+  if(Game.scene&&Game.camera)streetUpdateAtmosphere(0);
 }
 
 player.spawn=function(level=player.level){

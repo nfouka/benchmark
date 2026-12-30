@@ -20,7 +20,7 @@ try{
   await page.waitForFunction(()=>window.STATION&&window.STATION.player&&window.STATION.fixedStairs&&document.getElementById('loading').classList.contains('is-hidden'),{timeout:20000});
   const results=await page.evaluate(()=>{
     const S=window.STATION;
-    const output={rails:[],corridors:[],passerelle:null};
+    const output={rails:[],corridors:[],passerelle:null,shops:[]};
     const assert=(condition,message)=>{
       if(!condition)throw new Error(message);
     };
@@ -135,6 +135,37 @@ try{
     for(const record of S.escalators){
       enter(record,false);
       enter(record,true);
+    }
+    const shops=S.shops||[];
+    assert(shops.length===4,'boutiques: quatre boutiques attendues');
+    for(const shop of shops){
+      const north=shop.side==='north';
+      const outsideZ=north?shop.facade+2:shop.facade-2;
+      const ground=S.collision.groundHeightAt(shop.doorX,outsideZ,S.LEVEL_Y[1]+.3,S.player.radius);
+      assert(ground!==null,`${shop.id}: aucun sol dehors`);
+      place(shop.doorX,ground,outsideZ,1,north?0:Math.PI);
+      assert(!overlap(),`${shop.id}: position initiale incrustée`);
+      S.input.down.add('KeyW');
+      S.input.down.add('ShiftLeft');
+      let entered=false;
+      for(let i=0;i<30;i++){
+        S.step(.05,1);
+        if(north?S.player.pos.z<shop.facade-.8:S.player.pos.z>shop.facade+.8){entered=true;break;}
+      }
+      clear();
+      assert(entered,`${shop.id}: entrée bloquée`);
+      place(S.player.pos.x,S.player.pos.y,S.player.pos.z,1,north?Math.PI:0);
+      assert(!overlap(),`${shop.id}: position intérieure incrustée`);
+      S.input.down.add('KeyW');
+      S.input.down.add('ShiftLeft');
+      let exited=false;
+      for(let i=0;i<30;i++){
+        S.step(.05,1);
+        if(north?S.player.pos.z>shop.facade+.8:S.player.pos.z<shop.facade-.8){exited=true;break;}
+      }
+      clear();
+      assert(exited,`${shop.id}: sortie bloquée`);
+      output.shops.push({id:shop.id,entered:true,exited:true,final:S.player.pos.toArray()});
     }
     return output;
   });

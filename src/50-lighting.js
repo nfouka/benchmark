@@ -16,6 +16,7 @@ let lightingDirectionalFade=1;
 let lightingDirectionalPhase='idle';
 let lightingBackgroundBase=null;
 let lightingFixtureId=0;
+let lightingFogShaderInstalled=false;
 
 function lightingLevelIndex(level){
   if(Number.isInteger(level)&&level>=0&&level<=3)return level;
@@ -164,7 +165,7 @@ function lightingUpdateLight(light,dt){
   }
   const fixture=data.fixture;
   const factor=fixture?(fixture.emergency?lightingEmergencyFactor():lightingBrightnessCurve()*lightingLevelGain):0;
-  light.intensity=fixture?fixture.intensity*factor*data.fade:0;
+  light.intensity=Math.max(.0001,fixture?fixture.intensity*factor*data.fade:0);
 }
 
 function lightingAssign(){
@@ -293,7 +294,7 @@ function lightingUpdateDirectional(dt,focus){
   const sin=Math.sin(angle);
   lightingDirectional.target.position.set(x,floorY,z);
   lightingDirectional.position.set(x+sin*distance,floorY+cos*distance,z);
-  lightingDirectional.intensity=.30*lightingBrightnessCurve()*lightingDirectionalFade*lightingLevelGain;
+  lightingDirectional.intensity=Math.max(.0001,.30*lightingBrightnessCurve()*lightingDirectionalFade*lightingLevelGain);
   if(lightingPreset.shadow>0){
     const near=Math.max(0,distance-(ceilingY-floorY-.08)/cos);
     const camera=lightingDirectional.shadow.camera;
@@ -362,6 +363,57 @@ function lightingInstallContactShader(){
   }
 }
 
+function lightingInstallFogShader(){
+  if(lightingFogShaderInstalled)return;
+  lightingFogShaderInstalled=true;
+  THREE.ShaderChunk.fog_pars_vertex=`
+    #ifdef USE_FOG
+      varying float vFogDepth;
+      varying vec3 vStationFogWorldPosition;
+    #endif
+  `;
+  THREE.ShaderChunk.fog_vertex=`
+    #ifdef USE_FOG
+      vFogDepth=-mvPosition.z;
+      vec4 stationFogPosition=vec4(transformed,1.0);
+      #ifdef USE_BATCHING
+        stationFogPosition=batchingMatrix*stationFogPosition;
+      #endif
+      #ifdef USE_INSTANCING
+        stationFogPosition=instanceMatrix*stationFogPosition;
+      #endif
+      stationFogPosition=modelMatrix*stationFogPosition;
+      vStationFogWorldPosition=stationFogPosition.xyz;
+    #endif
+  `;
+  THREE.ShaderChunk.fog_pars_fragment=`
+    #ifdef USE_FOG
+      uniform vec3 fogColor;
+      varying float vFogDepth;
+      varying vec3 vStationFogWorldPosition;
+      #ifdef FOG_EXP2
+        uniform float fogDensity;
+      #else
+        uniform float fogNear;
+        uniform float fogFar;
+      #endif
+    #endif
+  `;
+  THREE.ShaderChunk.fog_fragment=`
+    #ifdef USE_FOG
+      #ifdef FOG_EXP2
+        float fogFactor=1.0-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);
+      #else
+        float fogFactor=smoothstep(fogNear,fogFar,vFogDepth);
+      #endif
+      float stationFogHeight=smoothstep(-0.7,-0.55,vStationFogWorldPosition.y);
+      float stationFogCamera=step(-1.5,cameraPosition.y);
+      fogFactor*=stationFogHeight*stationFogCamera;
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
+    #endif
+  `;
+}
+
 function lightingCreateLight(){
   const light=new THREE.PointLight(0xffffff,0,18,1.5);
   light.name=`station-point-${lightingAllLights.length}`;
@@ -422,6 +474,7 @@ function lightingApplyQuality(preset){
 
 function buildLighting(scene=Game.scene,renderer=Game.renderer){
   if(lightingBuilt)return window.STATION.lighting;
+  lightingInstallFogShader();
   const qualityParam=new URLSearchParams(window.location.search).get('quality');
   if(QUALITY_PRESETS[qualityParam])Game.quality=qualityParam;
   lightingPreset=QUALITY_PRESETS[Game.quality]||QUALITY_PRESETS.HAUTE;

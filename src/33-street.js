@@ -626,19 +626,20 @@ function buildStreetSky(){
 function streetUpdateAtmosphere(dt){
   const level=player.freeView?levelOf(Game.camera.position.y):player.level;
   const target=level===0?1:0;
-  streetFogMix=damp(streetFogMix,target,2,dt);
+  const cameraY=Game.camera?Game.camera.position.y:player.pos.y+player.eye;
+  const cameraBelow=cameraY<-1.5;
+  const atmosphereActive=target===1&&!cameraBelow;
+  streetFogMix=target;
   if(!streetFog)streetFog=new THREE.FogExp2(0x101c2c,0);
-  if(target||streetFogMix>.001){
-    Game.scene.fog=streetFog;
-    streetFog.density=streetFogMix*.018;
-  }else Game.scene.fog=null;
+  Game.scene.fog=streetFog;
+  streetFog.density=atmosphereActive&&streetFogMix>.001?streetFogMix*.018:0;
   if(streetSky){
-    streetSky.visible=target===1;
+    streetSky.visible=atmosphereActive;
     streetSky.material.color.setScalar(.08+.92*Math.sqrt(clamp(Game.brightness,0,1)));
   }
-  if(streetRain)streetRain.visible=target===1;
-  if(streetSplashes)streetSplashes.visible=target===1;
-  if(streetRunoff)streetRunoff.visible=target===1;
+  if(streetRain)streetRain.visible=atmosphereActive;
+  if(streetSplashes)streetSplashes.visible=atmosphereActive;
+  if(streetRunoff)streetRunoff.visible=atmosphereActive;
 }
 
 function buildStreetRain(){

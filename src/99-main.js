@@ -46,6 +46,7 @@ buildEscalatorVisuals();
 buildStairsAndRails();
 buildCeilings();
 buildStreet();
+buildShops();
 finishBuilders();
 buildLighting(mainScene,mainRenderer);
 buildRender(mainScene,mainRenderer);
@@ -62,6 +63,7 @@ function mainApplyView(){
   const cosPitch=Math.cos(pitchRadians);
   const direction=new THREE.Vector3(Math.sin(yawRadians)*cosPitch,Math.sin(pitchRadians),-Math.cos(yawRadians)*cosPitch);
   mainCamera.lookAt(mainCamera.position.clone().add(direction));
+  if(Game.scene&&Game.camera)streetUpdateAtmosphere(0);
 }
 mainApplyView();
 window.STATION.applyView=mainApplyView;
