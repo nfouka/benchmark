@@ -33,7 +33,8 @@ const player={
   trackTimer:0,
   footDistance:0,
   fade:0,
-  freeView:playerFreeView
+  freeView:playerFreeView,
+  train:null
 };
 const input={down:new Set(),fire:false,aim:false};
 const playerFootstepCallbacks=new Set();
@@ -209,6 +210,7 @@ function teleportTo(level=0){
   ];
   const spawn=spawns[index];
   player.pos.set(spawn.x,spawn.y,spawn.z);
+  player.train=null;
   player.vel.set(0,0,0);
   player.carry.set(0,0,0);
   player.yaw=spawn.yaw;
@@ -240,6 +242,10 @@ player.spawn=function(level=player.level){
 };
 
 function returnToSafe(){
+  if(player.train){
+    teleportTo(player.level);
+    return;
+  }
   if(playerOverlapAt(player.safePos)){
     teleportTo(player.level);
     return;
@@ -302,6 +308,7 @@ function playerUpdate(dt,force=false){
   else if(player.onGround&&!jumped)player.vel.y=0;
 
   const wasOnGround=player.onGround;
+  const moveBefore=player.pos.clone();
   const hit=moveBody(
     player,
     (player.vel.x+player.carry.x)*dt,
@@ -311,13 +318,16 @@ function playerUpdate(dt,force=false){
   if(wasOnGround&&!player.onGround&&!jumped)player.coyote=.1;
   else if(player.onGround)player.coyote=0;
   if(hit.hitCeil&&player.vel.y>0)player.vel.y=0;
-  player.level=levelOf(player.pos.y);
+  if(!player.train)player.level=levelOf(player.pos.y);
   emitFootsteps(Math.hypot(player.vel.x,player.vel.z)*dt);
 
   const yawDelta=Math.atan2(Math.sin(player.yaw-player.lastYaw),Math.cos(player.yaw-player.lastYaw));
   player.lastYaw=player.yaw;
   player.tilt=damp(player.tilt,clamp(-yawDelta*3,-.035,.035),8,dt);
   const horizontalSpeed=Math.hypot(player.vel.x,player.vel.z);
+  const actualHorizontal=Math.hypot(player.pos.x-moveBefore.x,player.pos.z-moveBefore.z);
+  const rideRecord=player.train?trainMotionRecords[player.train]:null;
+  const rideStuck=!!rideRecord&&player.pos.distanceTo(rideRecord.base)>35&&wishLength>0&&actualHorizontal<.02;
   if(player.onGround&&horizontalSpeed>.1&&player.bobEnabled){
     player.bobPhase+=horizontalSpeed*dt*8;
     player.bob=damp(player.bob,Math.sin(player.bobPhase)*.018*Math.min(horizontalSpeed/3.2,1),12,dt);
@@ -325,11 +335,11 @@ function playerUpdate(dt,force=false){
 
   const overlap=playerOverlapAt(player.pos);
   const track=playerOnTrack();
-  if(overlap)player.stuckTimer+=dt;
+  if(overlap||rideStuck)player.stuckTimer+=dt;
   else player.stuckTimer=0;
   if(track&&player.onGround)player.trackTimer+=dt;
   else player.trackTimer=0;
-  if(player.onGround&&!overlap&&!track){
+  if(player.onGround&&!overlap&&!track&&!player.train){
     player.safeTimer+=dt;
     if(player.safeTimer>=.5){
       player.safePos.copy(player.pos);

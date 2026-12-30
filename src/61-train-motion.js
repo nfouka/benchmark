@@ -43,7 +43,7 @@ function trainState(t){
 }
 
 function trainMotionArrivalSeconds(record,time){
-  const phase=trainMotionPhase(time+record.phase);
+  const phase=trainMotionPhase(time+record.phase+(record.motionPhaseOffset||0));
   if(phase<15){
     const first=15-phase;
     return [first,first+75];
@@ -159,7 +159,7 @@ function trainMotionUpdate(){
   if(!trainsBuilt||!trainsRunning)return;
   const time=Number(Game.time)||0;
   for(const record of Object.values(trainMotionRecords)){
-    const state=trainState(time+record.phase);
+    const state=trainState(time+record.phase+(record.motionPhaseOffset||0));
     record.state=state.state;
     record.s=state.s;
     record.k=state.k;
@@ -239,10 +239,10 @@ function buildTrains(){
   window.STATION.trainSchedule=trainSchedule;
   for(const record of Object.values(infoScreenTextures))infoScreenRefresh(record);
   trainMotionUpdate();
-  onUpdate(trainMotionUpdate);
   return trainMotionRecords;
 }
 
 window.STATION.buildTrains=buildTrains;
 window.STATION.trainState=trainState;
 window.STATION.setTrainsRunning=setTrainsRunning;
+onUpdate(trainMotionUpdate);

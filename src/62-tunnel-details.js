@@ -64,11 +64,13 @@ function tunnelDetailPlaneMatrix(spec,s,u,y,normal,width,height){
 }
 
 function tunnelDetailAddLed(spec,s,side){
-  const point=tunnelDetailPoint(spec,s,side*1.52,spec.baseY+2.6);
   const rotation=tunnelDetailLongitudinalRotation(spec);
-  tunnelDetailLedMatrices.push(furnitureMatrix(point[0],point[1],point[2],rotation[0],rotation[1],rotation[2],.045,2.4,.045));
+  for(const ds of [-.65,.65]){
+    const point=tunnelDetailPoint(spec,s+ds,side*1.52,spec.baseY+2.6);
+    tunnelDetailLedMatrices.push(furnitureMatrix(point[0],point[1],point[2],rotation[0],rotation[1],rotation[2],.045,1.2,.045));
+  }
   const normal=tunnelDetailNormal(spec,side);
-  tunnelDetailHaloMatrices.push(tunnelDetailPlaneMatrix(spec,s,side*1.58,spec.baseY+2.6,normal,3.6,1.0));
+  tunnelDetailHaloMatrices.push(tunnelDetailPlaneMatrix(spec,s,side*1.58,spec.baseY+2.6,normal,4.8,1.4));
 }
 
 function tunnelDetailAddNiche(spec,s,side){
@@ -227,9 +229,9 @@ function buildTunnelDetails(){
   const metal=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.68,metalness:.25});
   metal.userData.noReflect=true;
   metal.userData.receiveShadow=false;
-  const led=new THREE.MeshStandardMaterial({color:0x000000,emissive:0xddeeff,emissiveIntensity:2.4,roughness:.4,metalness:0});
+  const led=new THREE.MeshStandardMaterial({color:0x000000,emissive:0xddeeff,emissiveIntensity:4.8,roughness:.4,metalness:0});
   led.userData.baseEmissive=0xddeeff;
-  led.userData.baseEmissiveIntensity=2.4;
+  led.userData.baseEmissiveIntensity=4.8;
   led.userData.dimmable=false;
   led.userData.noReflect=true;
   led.userData.receiveShadow=false;
