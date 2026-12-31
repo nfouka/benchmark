@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const scriptsDir=path.join(root,'scripts');
-const alone=new Set(['test-brightness.mjs','test-audio.mjs']);
+const alone=new Set(['test-brightness.mjs','test-audio.mjs','test-nav.mjs']);
 const files=(await readdir(scriptsDir)).filter((name)=>/^test-.*\.mjs$/.test(name)).sort();
 if(!files.length)throw new Error('Aucun script de test trouvé');
 
@@ -13,13 +13,13 @@ function runTest(file){
   return new Promise((resolve)=>{
     const child=spawn(process.execPath,[path.join(scriptsDir,file)],{cwd:root,stdio:['ignore','pipe','pipe']});
     let output='';
-    const collect=(chunk)=>{output=(output+chunk.toString()).slice(-12000);};
+    const collect=(chunk)=>{output=(output+chunk.toString()).slice(0,12000);};
     child.stdout.on('data',collect);
     child.stderr.on('data',collect);
     child.on('error',(error)=>{output+=` ${error.message}`;});
     child.on('close',(code)=>{
       const ok=code===0;
-      const detail=output.replace(/\s+/g,' ').trim().slice(0,240);
+      const detail=output.replace(/\s+/g,' ').trim().slice(0,600);
       console.log(`${ok?'OK':'ÉCHEC'} ${file}${!ok&&detail?` — ${detail}`:''}`);
       resolve(ok);
     });

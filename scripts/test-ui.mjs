@@ -1,8 +1,10 @@
 import puppeteer from 'puppeteer-core';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { tmpdir } from 'node:os';
 
 const started=Date.now();
+const capturePath=path.join(tmpdir(),'ui-menu.png');
 const failures=[];
 const errors=[];
 let browser;
@@ -44,7 +46,7 @@ try{
   if(layout.combatVisible)failures.push('bouton combat visible sans API combat');
   if(layout.pageScroll||layout.panelScroll)failures.push('défilement du menu à 1280×720');
   if(layout.smallText.length)failures.push(`texte inférieur à 13 px: ${JSON.stringify(layout.smallText)}`);
-  await page.screenshot({path:path.resolve('ui-menu.png')});
+  await page.screenshot({path:capturePath});
   for(let level=0;level<4;level++){
     await page.click(`#ui-teleport-${level}`);
     await page.waitForFunction((index)=>window.STATION.player.level===index,{timeout:2000},level);
@@ -122,7 +124,7 @@ try{
   if(errors.length)failures.push(...errors);
   const durationMs=Date.now()-started;
   if(durationMs>=30000)failures.push(`durée ${durationMs} ms >= 30000 ms`);
-  console.log(JSON.stringify({status:failures.length?'échec':'réussis',durationMs,layout,wideLayout,brightnessBefore,brightnessAfter,failures,errors,capture:path.resolve('ui-menu.png')},null,2));
+  console.log(JSON.stringify({status:failures.length?'échec':'réussis',durationMs,layout,wideLayout,brightnessBefore,brightnessAfter,failures,errors,capture:capturePath},null,2));
   if(failures.length)process.exitCode=1;
 }catch(error){
   console.error(`Échec du test UI : ${error.message}`);
