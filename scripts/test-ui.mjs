@@ -43,7 +43,18 @@ try{
     };
   });
   if(!layout.menuVisible)failures.push('menu absent au chargement');
-  if(layout.combatVisible)failures.push('bouton combat visible sans API combat');
+  if(!layout.combatVisible)failures.push('bouton « Mode combat » absent alors que l’API combat existe');
+  const combatSansApi=await page.evaluate(()=>{
+    const S=window.STATION;
+    const api=S.combat;
+    delete S.combat;
+    S.ui.refresh();
+    const visible=!S.ui.combat.hidden&&getComputedStyle(S.ui.combat).display!=='none';
+    S.combat=api;
+    S.ui.refresh();
+    return visible;
+  });
+  if(combatSansApi)failures.push('bouton combat visible sans API combat');
   if(layout.pageScroll||layout.panelScroll)failures.push('défilement du menu à 1280×720');
   if(layout.smallText.length)failures.push(`texte inférieur à 13 px: ${JSON.stringify(layout.smallText)}`);
   await page.screenshot({path:capturePath});

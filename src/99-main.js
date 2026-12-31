@@ -127,6 +127,8 @@ async function mainStart(){
     if(!player.freeView)player.spawn(0);
     mainSetLoadingProgress(.9,'Précompilation des shaders');
     await renderNextFrame();
+    zombieModelsInit();
+    weaponsBuild();
     await renderPrecompile();
     mainSetLoadingProgress(1,'Station prête');
     mainPreviousTime=performance.now();
