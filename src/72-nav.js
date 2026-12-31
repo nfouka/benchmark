@@ -3,6 +3,7 @@ const NAV_RADIUS=.35;
 const NAV_HEIGHT=1.8;
 const NAV_STEP_UP=.38;
 const NAV_BUILD_BUDGET=3;
+const NAV_SEARCH_BUDGET=2;
 const NAV_SLICE_CAPACITY=2048;
 const navBuildSlice={data:new Float32Array(NAV_SLICE_CAPACITY),count:0,cursor:0};
 const navSearchSlice={data:new Float32Array(NAV_SLICE_CAPACITY),count:0,cursor:0};
@@ -564,7 +565,7 @@ function navAdvanceSearch(budget){
   if(!navSearchActive)return;
   const start=performance.now();
   let work=0;
-  while(navSearchActive&&work<1&&performance.now()-start<budget){
+  while(navSearchActive&&((++work&31)||performance.now()-start<budget)){
     if(navSearchCurrent<0){
       if(navHeapSize===0){navFinishSearch();break;}
       navSearchCurrent=navHeapPop();
@@ -586,7 +587,6 @@ function navAdvanceSearch(budget){
         navHeapUpdate(from);
       }
     }
-    work++;
     if(navSearchEdgeIndex>=edges.length){navSearchCurrent=-1;navSearchEdgeIndex=0;}
   }
   navFinishSearch();
@@ -605,7 +605,7 @@ function navAdvanceCombat(){
   navReady=true;
   if(navTargetPos&&navTargetNode<0)navTargetNode=navTargetNodeForPos(navTargetPos);
   if(navTargetNode>=0&&!navTargetSearchDone&&!navSearchActive)navStartTargetSearch();
-  if(navSearchActive)navAdvanceSearch(1);
+  if(navSearchActive)navAdvanceSearch(NAV_SEARCH_BUDGET);
 }
 
 function navEnsure(){

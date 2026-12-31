@@ -107,8 +107,8 @@ let zombieInitialized=false;
 let zombieMaterial=null;
 const zombieMeshes={marcheur:[],rapide:[],massif:[]};
 const zombiePools={marcheur:[],rapide:[],massif:[]};
-const zombieFreeSlots={marcheur:null,rapide:null,massif:null};
-const zombieFreeCount={marcheur:0,rapide:0,massif:0};
+const zombieActive={marcheur:[],rapide:[],massif:[]};
+const zombieFree={marcheur:[],rapide:[],massif:[]};
 let zombieScratch=null;
 let zombieSpawnSerial=0;
 
@@ -478,6 +478,15 @@ function zombieComposeMatrix(matrix,pivot,angles,offset){
   matrix.compose(zombieScratch.position,zombieScratch.quaternion,zombieScratch.scale);
 }
 
+function zombieSetState(nom){
+  if(nom!=='attente'&&nom!=='marche'&&nom!=='course')return;
+  if(this.state===nom)return;
+  this.previousState=this.state||'attente';
+  this.state=nom;
+  this.stateBlend=0;
+  if(this.previousAngles&&this.angles)this.previousAngles.set(this.angles);
+}
+
 function zombieWritePose(z,index){
   if(!zombieInitialized||index<0||index>=zombieMaxInstances)return;
   const pivots=zombieTypes[z.type].pivots;
@@ -488,7 +497,12 @@ function zombieWritePose(z,index){
   zombieScratch.root.compose(zombieScratch.position,zombieScratch.quaternion,zombieScratch.scale);
   for(let i=0;i<zombiePartCount;i++){
     const part=zombieParts[i];
-    zombieComposeMatrix(zombieScratch.local,pivots[i],z.angles,i*3);
+    if(i===0){
+      zombieScratch.pivot[0]=Number.isFinite(z.pelvisX)?z.pelvisX:0;
+      zombieScratch.pivot[1]=Number.isFinite(z.pelvisY)?z.pelvisY:pivots[0][1];
+      zombieScratch.pivot[2]=Number.isFinite(z.pelvisZ)?z.pelvisZ:0;
+      zombieComposeMatrix(zombieScratch.local,zombieScratch.pivot,z.angles,i*3);
+    }else zombieComposeMatrix(zombieScratch.local,pivots[i],z.angles,i*3);
     if(part.parent<0)zombieScratch.world[i].multiplyMatrices(zombieScratch.root,zombieScratch.local);
     else zombieScratch.world[i].multiplyMatrices(zombieScratch.world[part.parent],zombieScratch.local);
     zombieMeshes[z.type][i].setMatrixAt(index,zombieScratch.world[i]);
@@ -499,7 +513,7 @@ function zombieWritePose(z,index){
 function zombieModelsInit(){
   if(zombieInitialized)return window.STATION.zombieModels;
   zombieScratch={
-    root:new THREE.Matrix4(),local:new THREE.Matrix4(),world:[],position:new THREE.Vector3(),
+    root:new THREE.Matrix4(),local:new THREE.Matrix4(),world:[],position:new THREE.Vector3(),pivot:[0,0,0],
     quaternion:new THREE.Quaternion(),euler:new THREE.Euler(),scale:new THREE.Vector3(1,1,1),
     zero:new THREE.Matrix4().makeScale(0,0,0),color:new THREE.Color(1,1,1)
   };
@@ -507,13 +521,22 @@ function zombieModelsInit(){
   zombieMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:0});
   zombieMaterial.userData.noReflect=true;
   for(const type of zombieTypeNames){
+    const spec=zombieTypes[type];
     zombieMeshes[type]=[];
     zombiePools[type]=[];
-    zombieFreeSlots[type]=new Int32Array(zombieMaxInstances);
-    zombieFreeCount[type]=zombieMaxInstances;
+    zombieActive[type]=[];
+    zombieFree[type]=[];
     for(let i=0;i<zombieMaxInstances;i++){
-      zombieFreeSlots[type][i]=i;
-      zombiePools[type].push({pos:new THREE.Vector3(),yaw:0,angles:new Float32Array(zombiePartCount*3),active:false,slot:i,type});
+      const z={
+        pos:new THREE.Vector3(),yaw:0,angles:new Float32Array(zombiePartCount*3),previousAngles:new Float32Array(zombiePartCount*3),
+        active:false,slot:-1,type,state:'attente',previousState:'attente',stateBlend:1,speed:0,
+        phase:(i*.61803398875)%1,animTime:i*.37,pelvisY:spec.pivots[0][1],pelvisX:0,pelvisZ:0,tint:1,zooDirection:1,
+        setState:zombieSetState
+      };
+      z.angles.set(spec.rest);
+      z.previousAngles.set(spec.rest);
+      zombiePools[type].push(z);
+      zombieFree[type].push(z);
     }
     for(let i=0;i<zombiePartCount;i++){
       const mesh=new THREE.InstancedMesh(zombiePartGeometry(zombieParts[i].nom,type),zombieMaterial,zombieMaxInstances);
@@ -523,6 +546,7 @@ function zombieModelsInit(){
       mesh.castShadow=false;
       mesh.receiveShadow=false;
       mesh.visible=false;
+      mesh.count=0;
       mesh.userData.noReflect=true;
       mesh.userData.zombiePart=zombieParts[i].nom;
       mesh.userData.zombieType=type;
@@ -541,23 +565,64 @@ function zombieModelsInit(){
   return window.STATION.zombieModels;
 }
 
+function zombieCompactType(type){
+  const active=zombieActive[type];
+  let write=0;
+  let colorsChanged=false;
+  for(let i=0;i<active.length;i++){
+    const z=active[i];
+    if(!z.active)continue;
+    if(write!==i){
+      active[write]=z;
+      z.slot=write;
+      zombieScratch.color.setRGB(z.tint,z.tint,z.tint);
+      for(const mesh of zombieMeshes[type])mesh.setColorAt(write,zombieScratch.color);
+      colorsChanged=true;
+      zombieWritePose(z,write);
+    }
+    write++;
+  }
+  active.length=write;
+  for(const mesh of zombieMeshes[type]){
+    mesh.count=write;
+    mesh.visible=write>0;
+    if(colorsChanged)mesh.instanceColor.needsUpdate=true;
+  }
+}
+
 function zombieSpawn(type,pos,yaw){
   if(!zombieTypes[type])return null;
   zombieModelsInit();
-  if(zombieFreeCount[type]<=0)return null;
-  const slot=zombieFreeSlots[type][--zombieFreeCount[type]];
-  const z=zombiePools[type][slot];
+  zombieCompactType(type);
+  const free=zombieFree[type];
+  if(!free.length)return null;
+  const z=free.pop();
+  const slot=zombieActive[type].length;
+  const serial=zombieSpawnSerial++;
   z.active=true;
+  z.slot=slot;
   z.type=type;
   z.yaw=Number.isFinite(yaw)?yaw:0;
   if(pos&&Number.isFinite(pos.x)&&Number.isFinite(pos.y)&&Number.isFinite(pos.z))z.pos.set(pos.x,pos.y,pos.z);
   else if(pos&&pos.length>=3)z.pos.set(pos[0],pos[1],pos[2]);
   else z.pos.set(0,0,0);
   z.angles.set(zombieTypes[type].rest);
-  zombieSpawnSerial++;
-  const tint=.88+((zombieSpawnSerial*17+slot*13)%25)/100;
-  zombieScratch.color.setRGB(tint,tint,tint);
+  z.previousAngles.set(z.angles);
+  z.state='attente';
+  z.previousState='attente';
+  z.stateBlend=1;
+  z.speed=0;
+  z.phase=(serial*.61803398875)%1;
+  z.animTime=(serial*.37)%20;
+  z.pelvisY=zombieTypes[type].pivots[0][1];
+  z.pelvisX=0;
+  z.pelvisZ=0;
+  z.zooDirection=1;
+  z.tint=.88+((serial*17+slot*13)%25)/100;
+  zombieActive[type].push(z);
+  zombieScratch.color.setRGB(z.tint,z.tint,z.tint);
   for(const mesh of zombieMeshes[type]){
+    mesh.count=zombieActive[type].length;
     mesh.setColorAt(slot,zombieScratch.color);
     mesh.instanceColor.needsUpdate=true;
     mesh.visible=true;
@@ -567,26 +632,47 @@ function zombieSpawn(type,pos,yaw){
 }
 
 function zombieRelease(z){
-  if(!zombieInitialized||!z||!z.active||zombiePools[z.type][z.slot]!==z)return;
-  z.active=false;
-  for(const mesh of zombieMeshes[z.type]){
-    mesh.setMatrixAt(z.slot,zombieScratch.zero);
-    mesh.instanceMatrix.needsUpdate=true;
+  if(!zombieInitialized||!z||!z.active||!zombieActive[z.type]||zombieActive[z.type][z.slot]!==z)return;
+  const type=z.type;
+  const active=zombieActive[type];
+  const slot=z.slot;
+  const lastIndex=active.length-1;
+  const last=active[lastIndex];
+  if(slot!==lastIndex){
+    active[slot]=last;
+    last.slot=slot;
+    zombieWritePose(last,slot);
+    const tint=Number.isFinite(last.tint)?last.tint:1;
+    zombieScratch.color.setRGB(tint,tint,tint);
+    for(const mesh of zombieMeshes[type])mesh.setColorAt(slot,zombieScratch.color);
   }
-  let active=0;
-  for(const item of zombiePools[z.type])if(item.active)active++;
-  if(active===0)for(const mesh of zombieMeshes[z.type])mesh.visible=false;
-  zombieFreeSlots[z.type][zombieFreeCount[z.type]++]=z.slot;
+  active.pop();
+  z.active=false;
+  z.slot=-1;
+  zombieFree[type].push(z);
+  for(const mesh of zombieMeshes[type]){
+    mesh.setMatrixAt(lastIndex,zombieScratch.zero);
+    mesh.instanceMatrix.needsUpdate=true;
+    mesh.instanceColor.needsUpdate=true;
+    mesh.count=active.length;
+    mesh.visible=active.length>0;
+  }
 }
 
 function zombieUpdate(dt){
   if(!zombieInitialized)return;
   for(const type of zombieTypeNames){
-    for(const z of zombiePools[type])if(z.active)zombieWritePose(z,z.slot);
+    zombieCompactType(type);
+    const active=zombieActive[type];
+    for(let i=0;i<active.length;i++){
+      const z=active[i];
+      if(typeof zombieAnimate==='function')zombieAnimate(z,dt);
+      zombieWritePose(z,i);
+    }
   }
 }
 
-window.STATION.zombieModels={init:zombieModelsInit,spawn:zombieSpawn,release:zombieRelease,update:zombieUpdate};
+window.STATION.zombieModels={init:zombieModelsInit,spawn:zombieSpawn,release:zombieRelease,update:zombieUpdate,meshes:zombieMeshes,active:zombieActive,pools:zombiePools,free:zombieFree};
 
 const zombieZooRequested=new URLSearchParams(window.location.search).get('zoo')==='1';
 let zombieZooDone=false;
@@ -601,4 +687,8 @@ onUpdate(()=>{
   zombieSpawn('marcheur',new THREE.Vector3(-26,-14,6),0);
   zombieSpawn('rapide',new THREE.Vector3(-24,-14,6),0);
   zombieSpawn('massif',new THREE.Vector3(-22,-14,6),0);
+});
+onUpdate((dt)=>{
+  if(typeof zombieZooUpdate==='function')zombieZooUpdate(dt);
+  zombieUpdate(dt);
 });
