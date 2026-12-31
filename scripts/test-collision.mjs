@@ -12,6 +12,7 @@ try {
   const page=await browser.newPage();
   const errors=[];
   page.on('pageerror',(error)=>errors.push(error.message));
+  page.on('console',(message)=>{const text=message.text();if(message.type()==='error'||((message.type()==='warn'||message.type()==='warning')&&/GL_INVALID|WebGL|THREE/.test(text)))errors.push(text);});
   await page.goto(pathToFileURL(path.resolve('station-metro.html')).href,{waitUntil:'load',timeout:60000});
   const result=await page.evaluate(()=>{
     const C=window.STATION.collision;

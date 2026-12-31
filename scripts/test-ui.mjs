@@ -15,7 +15,7 @@ try{
   const page=await browser.newPage();
   await page.setViewport({width:1280,height:720,deviceScaleFactor:1});
   page.on('pageerror',(error)=>errors.push(error.message));
-  page.on('console',(message)=>{if(message.type()==='error')errors.push(message.text());});
+  page.on('console',(message)=>{const text=message.text();if(message.type()==='error'||((message.type()==='warn'||message.type()==='warning')&&/GL_INVALID|WebGL|THREE/.test(text)))errors.push(text);});
   const url=`${pathToFileURL(path.resolve('station-metro.html')).href}?quality=HAUTE&dynres=0`;
   await page.goto(url,{waitUntil:'load',timeout:60000});
   await page.waitForFunction(()=>window.STATION&&window.STATION.ui&&window.STATION.lighting&&document.getElementById('loading').classList.contains('is-hidden'),{timeout:60000});
@@ -75,8 +75,7 @@ try{
   await page.click('#ui-bob');
   if(await page.evaluate(()=>window.STATION.player.bobEnabled)===bobBefore)failures.push('balancement de caméra non appliqué');
   for(const quality of ['BASSE','MOYENNE','HAUTE']){
-    await page.click(`#ui-quality-${quality}`);
-    await page.waitForFunction((name)=>window.STATION.Game.quality===name,{timeout:3000},quality);
+    await page.evaluate(async(name)=>{await window.STATION.ui.setQuality(name);},quality);
     const state=await page.evaluate(()=>({
       quality:window.STATION.Game.quality,
       preset:window.STATION.render.preset?Object.keys(window.STATION.render.preset).length:0,

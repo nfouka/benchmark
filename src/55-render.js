@@ -20,6 +20,9 @@ let renderFloorLowFpsTime=0;
 let renderDynamicCooldown=0;
 let renderQualityCooldown=0;
 let renderFallbackTexture=null;
+let renderPrecompileQueue=Promise.resolve();
+let renderPrecompileToken=0;
+let renderPrecompilePending=false;
 const renderReflectionUniforms={
   uReflectionTexture:{value:null},
   uReflectionTextureMatrix:{value:new THREE.Matrix4()},
@@ -118,8 +121,20 @@ function renderInstallReflectionMaterial(material,name){
     `);
     if(previous)previous(shader);
   };
-  material.customProgramCacheKey=()=>`station-reflection-v1-${name}-${previousCacheKey||'base'}`;
+  material.customProgramCacheKey=()=>`station-reflection-v1-${previousCacheKey||'base'}`;
   material.needsUpdate=true;
+}
+
+function renderNormalizeMaterials(scene=Game.scene){
+  const seen=new Set();
+  scene.traverse((object)=>{
+    const materials=Array.isArray(object.material)?object.material:[object.material];
+    for(const material of materials){
+      if(!material||seen.has(material))continue;
+      seen.add(material);
+      if(material.transparent&&material.side===THREE.DoubleSide)material.forceSinglePass=true;
+    }
+  });
 }
 
 function renderDisposeComposer(){
@@ -228,10 +243,171 @@ function renderApplyPixelRatio(value){
   renderResize();
 }
 
+function renderNextFrame(){
+  return new Promise((resolve)=>requestAnimationFrame(()=>resolve()));
+}
+
+function renderSyncOutputPass(){
+  const pass=renderOutputPass;
+  if(!pass)return;
+  const renderer=Game.renderer;
+  const outputColorSpace=renderer.outputColorSpace;
+  const toneMapping=renderer.toneMapping;
+  if(pass._outputColorSpace===outputColorSpace&&pass._toneMapping===toneMapping)return;
+  pass._outputColorSpace=outputColorSpace;
+  pass._toneMapping=toneMapping;
+  pass.material.defines={};
+  if(THREE.ColorManagement.getTransfer(outputColorSpace)===THREE.SRGBTransfer)pass.material.defines.SRGB_TRANSFER='';
+  if(toneMapping===THREE.LinearToneMapping)pass.material.defines.LINEAR_TONE_MAPPING='';
+  else if(toneMapping===THREE.ReinhardToneMapping)pass.material.defines.REINHARD_TONE_MAPPING='';
+  else if(toneMapping===THREE.CineonToneMapping)pass.material.defines.CINEON_TONE_MAPPING='';
+  else if(toneMapping===THREE.ACESFilmicToneMapping)pass.material.defines.ACES_FILMIC_TONE_MAPPING='';
+  else if(toneMapping===THREE.AgXToneMapping)pass.material.defines.AGX_TONE_MAPPING='';
+  else if(toneMapping===THREE.NeutralToneMapping)pass.material.defines.NEUTRAL_TONE_MAPPING='';
+  else if(toneMapping===THREE.CustomToneMapping)pass.material.defines.CUSTOM_TONE_MAPPING='';
+  pass.material.needsUpdate=true;
+}
+
+async function renderCompilePasses(){
+  if(!renderComposer)return;
+  const renderer=Game.renderer;
+  const oldTarget=renderer.getRenderTarget();
+  const oldTone=renderer.toneMapping;
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute([-1,3,0,-1,-1,0,3,-1,0],3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute([0,2,0,0,2,0],2));
+  const camera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+  try{
+    if(renderBloom){
+      const scene=new THREE.Scene();
+      const materials=[renderBloom.materialHighPassFilter,...renderBloom.separableBlurMaterials,renderBloom.compositeMaterial,renderBloom.blendMaterial];
+      for(const material of materials)scene.add(new THREE.Mesh(geometry,material));
+      renderer.setRenderTarget(renderBloom.renderTargetBright);
+      renderer.toneMapping=THREE.NoToneMapping;
+      await renderer.compileAsync(scene,camera,scene);
+      await renderNextFrame();
+    }
+    if(renderOutputPass){
+      renderer.toneMapping=oldTone;
+      renderSyncOutputPass();
+      const scene=new THREE.Scene();
+      scene.add(new THREE.Mesh(geometry,renderOutputPass.material));
+      renderer.setRenderTarget(null);
+      await renderer.compileAsync(scene,camera,scene);
+      await renderNextFrame();
+    }
+  }finally{
+    renderer.setRenderTarget(oldTarget);
+    renderer.toneMapping=oldTone;
+    geometry.dispose();
+  }
+}
+
+async function renderCompileSceneState(scene,camera,target,reflection=false,allLevels=false){
+  const renderer=Game.renderer;
+  const oldTarget=renderer.getRenderTarget();
+  const oldTone=renderer.toneMapping;
+  const oldShadow=renderer.shadowMap.autoUpdate;
+  const oldEnabled=renderReflectionUniforms.uReflectionEnabled.value;
+  const oldTexture=renderReflectionUniforms.uReflectionTexture.value;
+  const oldVisibility=Game.levels.map((level)=>level.visible);
+  const hidden=[];
+  if(allLevels)for(const level of Game.levels)level.visible=true;
+  if(reflection){
+    scene.traverse((object)=>{
+      const material=object.material;
+      const materialNoReflect=Array.isArray(material)?material.some((entry)=>entry&&entry.userData&&entry.userData.noReflect):material&&material.userData&&material.userData.noReflect;
+      if((object.userData&&object.userData.noReflect)||materialNoReflect){
+        hidden.push([object,object.visible]);
+        object.visible=false;
+      }
+    });
+  }
+  try{
+    renderReflectionUniforms.uReflectionEnabled.value=reflection?0:(renderPreset.reflection>0?1:0);
+    if(reflection)renderReflectionUniforms.uReflectionTexture.value=renderFallbackTexture;
+    renderer.setRenderTarget(target);
+    if(reflection||target)renderer.toneMapping=THREE.NoToneMapping;
+    if(reflection)renderer.shadowMap.autoUpdate=false;
+    await renderer.compileAsync(scene,camera,scene);
+    await renderNextFrame();
+  }finally{
+    for(const [object,visible] of hidden)object.visible=visible;
+    for(let i=0;i<Game.levels.length;i++)Game.levels[i].visible=oldVisibility[i];
+    renderReflectionUniforms.uReflectionEnabled.value=oldEnabled;
+    renderReflectionUniforms.uReflectionTexture.value=oldTexture;
+    renderer.setRenderTarget(oldTarget);
+    renderer.toneMapping=oldTone;
+    renderer.shadowMap.autoUpdate=oldShadow;
+  }
+}
+
+async function renderCompileShadowMaterials(){
+  if(!renderPreset.shadow||!lightingDirectional||!lightingDirectional.castShadow)return;
+  const renderer=Game.renderer;
+  const shadow=renderer.shadowMap;
+  const lightShadow=lightingDirectional.shadow;
+  const oldTarget=renderer.getRenderTarget();
+  const oldTone=renderer.toneMapping;
+  const oldAutoUpdate=shadow.autoUpdate;
+  const oldNeedsUpdate=shadow.needsUpdate;
+  const oldLightAutoUpdate=lightShadow.autoUpdate;
+  const oldLightNeedsUpdate=lightShadow.needsUpdate;
+  lightingUpdateDirectional(0,lightingFocus());
+  Game.scene.updateMatrixWorld(true);
+  try{
+    shadow.autoUpdate=true;
+    shadow.needsUpdate=true;
+    lightShadow.autoUpdate=true;
+    lightShadow.needsUpdate=true;
+    renderer.toneMapping=THREE.NoToneMapping;
+    shadow.render([lightingDirectional],Game.scene,Game.camera);
+    await renderNextFrame();
+  }finally{
+    renderer.setRenderTarget(oldTarget);
+    renderer.toneMapping=oldTone;
+    shadow.autoUpdate=oldAutoUpdate;
+    shadow.needsUpdate=oldNeedsUpdate;
+    lightShadow.autoUpdate=oldLightAutoUpdate;
+    lightShadow.needsUpdate=oldLightNeedsUpdate;
+  }
+}
+
+function renderPrecompile(){
+  const token=++renderPrecompileToken;
+  renderPrecompilePending=true;
+  const run=async()=>{
+    if(token!==renderPrecompileToken)return;
+    try{
+      if(!renderBuilt)return;
+      renderNormalizeMaterials(Game.scene);
+      updateLevelVisibility(Game.camera);
+      const mainTarget=renderPreset.bloom&&renderComposer?renderComposer.renderTarget1:null;
+      await renderCompileSceneState(Game.scene,Game.camera,mainTarget,false,true);
+      if(token!==renderPrecompileToken)return;
+      if(renderPreset.reflection>0&&renderReflectionTarget){
+        const focus=player.freeView?Game.camera.position:player.pos;
+        const floorY=LEVEL_Y[levelOf(focus.y)];
+        renderReflectionUniforms.uReflY.value=floorY;
+        renderUpdateMirrorCamera(Game.camera,floorY);
+        await renderCompileSceneState(Game.scene,renderMirrorCamera,renderReflectionTarget,true,false);
+      }
+      if(token!==renderPrecompileToken)return;
+      await renderCompileShadowMaterials();
+      if(token!==renderPrecompileToken)return;
+      await renderCompilePasses();
+    }finally{
+      if(token===renderPrecompileToken)renderPrecompilePending=false;
+    }
+  };
+  renderPrecompileQueue=renderPrecompileQueue.then(run,run);
+  return renderPrecompileQueue;
+}
+
 function renderApplyQuality(name){
   const key=String(name||'').toUpperCase();
   const preset=QUALITY_PRESETS[key];
-  if(!preset)return Game.quality;
+  if(!preset)return Promise.resolve(Game.quality);
   Game.quality=key;
   renderPreset=preset;
   renderDynamicPixelRatio=renderEffectivePixelRatio(preset.pixelRatio,preset);
@@ -245,7 +421,10 @@ function renderApplyQuality(name){
   if(renderPreset.bloom)renderCreateComposer();
   else renderDisposeComposer();
   renderResize();
-  return Game.quality;
+  if(window.STATION.ui)window.STATION.ui.showMessage("Préparation de l'affichage…");
+  const precompile=renderPrecompile().then(()=>Game.quality);
+  precompile.catch((error)=>console.error(`Échec de la précompilation : ${error.message}`));
+  return precompile;
 }
 
 function renderUpdateMirrorCamera(camera,floorY){
@@ -310,6 +489,7 @@ function renderUpdateReflection(){
   const currentShadow=renderer.shadowMap.autoUpdate;
   const currentTone=renderer.toneMapping;
   const currentEnabled=renderReflectionUniforms.uReflectionEnabled.value;
+  const currentTexture=renderReflectionUniforms.uReflectionTexture.value;
   const hidden=[];
   Game.scene.traverse((object)=>{
     const material=object.material;
@@ -321,6 +501,7 @@ function renderUpdateReflection(){
   });
   try{
     renderReflectionUniforms.uReflectionEnabled.value=0;
+    renderReflectionUniforms.uReflectionTexture.value=renderFallbackTexture;
     renderer.xr.enabled=false;
     renderer.shadowMap.autoUpdate=false;
     renderer.toneMapping=THREE.NoToneMapping;
@@ -331,6 +512,7 @@ function renderUpdateReflection(){
   }finally{
     for(const [object,visible] of hidden)object.visible=visible;
     renderReflectionUniforms.uReflectionEnabled.value=currentEnabled;
+    renderReflectionUniforms.uReflectionTexture.value=currentTexture;
     renderer.setRenderTarget(currentTarget);
     renderer.xr.enabled=currentXr;
     renderer.shadowMap.autoUpdate=currentShadow;
@@ -411,7 +593,7 @@ function updateLevelVisibility(camera){
 }
 
 function renderStation(dt=0,frameDt=dt){
-  if(!renderBuilt)return;
+  if(!renderBuilt||renderPrecompilePending)return;
   updateLevelVisibility(Game.camera);
   const renderer=Game.renderer;
   const size=renderer.getSize(renderSize);
@@ -442,6 +624,7 @@ function buildRender(scene=Game.scene,renderer=Game.renderer){
   renderFallbackTexture=renderMakeFallbackTexture();
   renderReflectionUniforms.uReflectionTexture.value=renderFallbackTexture;
   for(const [name,material] of Object.entries(renderReflectionMaterials))renderInstallReflectionMaterial(MAT[name],name);
+  renderNormalizeMaterials(scene);
   Game.stats={fps:60,ms:0};
   renderer.info.autoReset=false;
   renderDynamicPixelRatio=renderEffectivePixelRatio(renderPreset.pixelRatio,renderPreset);
@@ -468,6 +651,8 @@ function buildRender(scene=Game.scene,renderer=Game.renderer){
     get uniforms(){return renderReflectionUniforms;},
     updateLevelVisibility,
     render:renderStation,
+    precompile:renderPrecompile,
+    get preparing(){return renderPrecompilePending;},
     applyQuality:renderApplyQuality,
     resize:renderResize
   };

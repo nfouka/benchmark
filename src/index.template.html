@@ -25,9 +25,8 @@
     .loading-network { color: #1fb8a6; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; }
     .loading-title { margin: 14px 0 28px; font-size: 42px; font-weight: 300; letter-spacing: .04em; }
     .loading-bar { height: 2px; overflow: hidden; background: #34404a; }
-    .loading-bar span { display: block; width: 42%; height: 100%; background: #ff7a3d; animation: loading-pulse 1.4s ease-in-out infinite alternate; }
+    .loading-bar span { display: block; width: 0%; height: 100%; background: #ff7a3d; transition: width 180ms ease; }
     .loading-label { margin: 16px 0 0; color: #9aa8b3; font-size: 12px; letter-spacing: .08em; }
-    @keyframes loading-pulse { from { transform: translateX(-20%); } to { transform: translateX(140%); } }
   </style>
 </head>
 <body>
@@ -37,8 +36,8 @@
     <div class="loading-card">
       <div class="loading-network">Ondéa</div>
       <h1 class="loading-title">Verrière</h1>
-      <div class="loading-bar"><span></span></div>
-      <p class="loading-label">Préparation de la station</p>
+      <div class="loading-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="loading-progress"></span></div>
+      <p id="loading-label" class="loading-label">Préparation de la station</p>
     </div>
   </div>
   <script>/*__THREE__*/</script>

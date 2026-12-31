@@ -1,5 +1,6 @@
 const mainCanvas=document.getElementById('scene');
 const mainRenderer=new THREE.WebGLRenderer({canvas:mainCanvas,antialias:true,powerPreference:'high-performance'});
+mainRenderer.debug.checkShaderErrors=new URLSearchParams(window.location.search).get('debug')==='1';
 
 function mainSelectQuality(){
   const params=new URLSearchParams(window.location.search);
@@ -42,27 +43,52 @@ Game.camera=mainCamera;
 Game.renderer=mainRenderer;
 for(const level of Game.levels)mainScene.add(level);
 mainScene.add(Game.world);
-initMaterials();
-buildStructure();
-buildEscalators();
-buildEscalatorVisuals();
-buildStairsAndRails();
-buildCeilings();
-buildStreet();
-buildShops();
-buildGates();
-buildMezzSigns();
-buildMezzFurniture();
+const mainLoading=document.getElementById('loading');
+const mainLoadingBar=document.getElementById('loading-progress');
+const mainLoadingLabel=document.getElementById('loading-label');
+function mainSetLoadingProgress(value,label){
+  const percent=Math.round(clamp(value,0,1)*100);
+  if(mainLoadingBar){
+    mainLoadingBar.style.width=`${percent}%`;
+    if(mainLoadingBar.parentElement)mainLoadingBar.parentElement.setAttribute('aria-valuenow',String(percent));
+  }
+  if(label&&mainLoadingLabel)mainLoadingLabel.textContent=label;
+}
+async function mainBuild(){
+  mainSetLoadingProgress(.02,'Matériaux');
+  await renderNextFrame();
+  initMaterials();
+  mainSetLoadingProgress(.18,'Structure');
+  await renderNextFrame();
+  buildStructure();
+  buildEscalators();
+  buildEscalatorVisuals();
+  buildStairsAndRails();
+  buildCeilings();
+  mainSetLoadingProgress(.38,'Rue et commerces');
+  await renderNextFrame();
+  buildStreet();
+  buildShops();
+  buildGates();
+  buildMezzSigns();
+  buildMezzFurniture();
+  mainSetLoadingProgress(.55,'Quais et tunnels');
+  await renderNextFrame();
   buildPlatformDoors();
   buildPlatformFurniture();
   buildPlatformPosters();
   buildInfoScreens();
   finishBuilders();
-buildTrains();
-buildTunnelDetails();
-buildTrainRide();
-buildLighting(mainScene,mainRenderer);
-buildRender(mainScene,mainRenderer);
+  buildTrains();
+  buildTunnelDetails();
+  buildTrainRide();
+  mainSetLoadingProgress(.72,'Lumière et rendu');
+  await renderNextFrame();
+  buildLighting(mainScene,mainRenderer);
+  buildRender(mainScene,mainRenderer);
+  mainSetLoadingProgress(.86,'Shaders');
+  await renderNextFrame();
+}
 function mainApplyView(){
   const params=new URLSearchParams(window.location.search);
   const view=params.get('view');
@@ -78,10 +104,6 @@ function mainApplyView(){
   mainCamera.lookAt(mainCamera.position.clone().add(direction));
   if(Game.scene&&Game.camera)streetUpdateAtmosphere(0);
 }
-mainApplyView();
-window.STATION.applyView=mainApplyView;
-if(!player.freeView)player.spawn(0);
-const mainLoading=document.getElementById('loading');
 let mainPreviousTime=performance.now();
 let mainFirstFrame=true;
 function mainFrame(now){
@@ -97,10 +119,27 @@ function mainFrame(now){
   }
   requestAnimationFrame(mainFrame);
 }
+async function mainStart(){
+  try{
+    await mainBuild();
+    mainApplyView();
+    window.STATION.applyView=mainApplyView;
+    if(!player.freeView)player.spawn(0);
+    mainSetLoadingProgress(.9,'Précompilation des shaders');
+    await renderNextFrame();
+    await renderPrecompile();
+    mainSetLoadingProgress(1,'Station prête');
+    mainPreviousTime=performance.now();
+    requestAnimationFrame(mainFrame);
+  }catch(error){
+    console.error(`Échec du chargement : ${error.message}`);
+    if(mainLoadingLabel)mainLoadingLabel.textContent='Chargement impossible';
+  }
+}
 window.addEventListener('resize',()=>{
   mainCamera.aspect=window.innerWidth/window.innerHeight;
   mainCamera.updateProjectionMatrix();
   mainRenderer.setSize(window.innerWidth,window.innerHeight);
   if(window.STATION.renderResize)window.STATION.renderResize();
 });
-requestAnimationFrame(mainFrame);
+mainStart();

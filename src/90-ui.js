@@ -3,7 +3,7 @@ uiStyle.textContent=`
 #station-ui{position:fixed;inset:0;z-index:20;pointer-events:none;font-family:"Segoe UI",Arial,sans-serif;color:#e8edf2;font-size:13px;line-height:1.25}
 #station-ui [hidden]{display:none!important}
 .ui-menu{position:absolute;inset:0;display:block;pointer-events:auto;background:linear-gradient(90deg,rgba(3,6,9,.28),rgba(3,6,9,0) 72%)}
-.ui-menu-shade{position:absolute;left:0;top:0;bottom:0;width:min(52vw,680px);background:linear-gradient(90deg,rgba(3,6,9,.72),rgba(3,6,9,.12));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:none}
+.ui-menu-shade{position:absolute;left:0;top:0;bottom:0;width:min(52vw,680px);background:linear-gradient(90deg,rgba(3,6,9,.72),rgba(3,6,9,.12));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);mask-image:linear-gradient(90deg,#000 0%,#000 48%,transparent 100%);-webkit-mask-image:linear-gradient(90deg,#000 0%,#000 48%,transparent 100%);pointer-events:none}
 .ui-menu-panel{position:absolute;left:24px;top:16px;width:min(390px,calc(100vw - 48px));max-height:calc(100vh - 32px);padding:16px 18px;display:flex;flex-direction:column;gap:9px;overflow:hidden;background:rgba(5,9,13,.88);border:1px solid #34404a;border-radius:12px;box-shadow:0 16px 50px rgba(0,0,0,.35);pointer-events:auto}
 .ui-brand{display:grid;gap:2px}
 .ui-logo{font-size:15px;font-weight:600;letter-spacing:.16em;color:#1fb8a6}
@@ -146,13 +146,18 @@ function uiSetQuality(name){
   const key=String(name||'').toUpperCase();
   if(!QUALITY_PRESETS[key])return;
   Game.autoQuality=false;
-  if(window.STATION.applyQuality)window.STATION.applyQuality(key);
-  else Game.quality=key;
+  let pending;
+  if(window.STATION.applyQuality)pending=window.STATION.applyQuality(key);
+  else{
+    Game.quality=key;
+    pending=Promise.resolve(Game.quality);
+  }
   try{
     localStorage.setItem('verrière.quality',key);
     localStorage.setItem('verriere.quality',key);
   }catch{}
   uiRefresh();
+  return pending;
 }
 
 function uiRefresh(){

@@ -13,7 +13,8 @@ try{
   const errors=[];
   page.on('pageerror',(error)=>errors.push(error.message));
   page.on('console',(message)=>{
-    if(message.type()==='error')errors.push(message.text());
+    const text=message.text();
+    if(message.type()==='error'||((message.type()==='warn'||message.type()==='warning')&&/GL_INVALID|WebGL|THREE/.test(text)))errors.push(text);
   });
   await page.goto(`${pathToFileURL(path.resolve('station-metro.html')).href}?autostart=1`,{waitUntil:'load',timeout:60000});
   await page.waitForFunction(()=>window.STATION&&window.STATION.escalators&&window.STATION.escalators.length===9&&document.getElementById('loading').classList.contains('is-hidden'),{timeout:60000});

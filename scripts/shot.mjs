@@ -47,7 +47,8 @@ try{
   let errors=[];
   page.on('pageerror',(error)=>errors.push(error.message));
   page.on('console',(message)=>{
-    if(message.type()==='error')errors.push(message.text());
+    const text=message.text();
+    if(message.type()==='error'||((message.type()==='warn'||message.type()==='warning')&&/GL_INVALID|WebGL|THREE/.test(text)))errors.push(text);
   });
   for(const job of jobs){
     errors=[];

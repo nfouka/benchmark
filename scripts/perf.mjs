@@ -48,9 +48,9 @@ try{
   await page.waitForFunction(()=>window.STATION&&window.STATION.render,{timeout:60000});
   await page.evaluate(()=>{window.STATION.Game.renderPaused=true;});
   for(const quality of qualities){
-    await page.evaluate((name)=>{
+    await page.evaluate(async(name)=>{
       const S=window.STATION;
-      S.applyQuality(name);
+      await S.applyQuality(name);
       S.step(.05,2);
       S.Game.renderer.compile(S.Game.scene,S.Game.camera);
     },quality);
@@ -73,8 +73,8 @@ try{
     await setView(item.view);
     await settle();
     for(const quality of qualities){
-      await page.evaluate((name)=>{
-        window.STATION.applyQuality(name);
+      await page.evaluate(async(name)=>{
+        await window.STATION.applyQuality(name);
         window.STATION.step(.05,10);
       },quality);
       const measurement=await page.evaluate(()=>{
@@ -114,6 +114,7 @@ try{
           composer:S.render.composer?{samples:S.render.composer.renderTarget1.samples,width:S.render.composer.renderTarget1.width,height:S.render.composer.renderTarget1.height}:null
         };
       });
+      if(measurement.calls<=100)throw new Error(`Appels de dessin insuffisants : ${measurement.calls}`);
       gpu=measurement.gpu;
       results.push({level:item.level,view:item.view,...measurement});
     }
